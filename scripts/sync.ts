@@ -1,4 +1,5 @@
 import { syncTurkishSeriesCatalog, syncRecentEpisodes, syncMissingEpisodes, syncRatingsAndPopularity } from "../src/lib/sync";
+import { syncYouTubeOfficialVideos } from "../src/lib/youtube-sync";
 
 async function main() {
   const type = (process.argv[2] || "series").toLowerCase();
@@ -14,11 +15,15 @@ async function main() {
   } else if (type === "ratings") {
     const result = await syncRatingsAndPopularity();
     console.log(result);
+  } else if (type === "youtube") {
+    const result = await syncYouTubeOfficialVideos();
+    console.log(result);
   } else if (type === "all") {
     console.log(await syncTurkishSeriesCatalog(5));
     console.log(await syncRecentEpisodes());
     console.log(await syncMissingEpisodes());
     console.log(await syncRatingsAndPopularity());
+    console.log(await syncYouTubeOfficialVideos());
   } else {
     const result = await syncTurkishSeriesCatalog(5);
     console.log(result);

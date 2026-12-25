@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type Hls from "hls.js";
+import { extractYouTubeVideoId, youtubeEmbedUrl } from "@/lib/youtube";
 
 type Props = {
   src: string;
@@ -12,7 +13,7 @@ type Props = {
 
 function isHlsSource(src: string, format?: string | null) {
   if (format === "hls") return true;
-  if (format === "mp4") return false;
+  if (format === "mp4" || format === "youtube") return false;
   return /\.m3u8(\?|#|$)/i.test(src);
 }
 
@@ -20,9 +21,12 @@ export function EpisodePlayer({ src, format, poster, title }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const isYouTube = format === "youtube" || /(?:youtube\.com|youtu\.be)/i.test(src);
+  const youtubeId = isYouTube ? extractYouTubeVideoId(src) : null;
+
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !src) return;
+    if (!video || !src || isYouTube) return;
 
     let cancelled = false;
     let hlsInstance: Hls | null = null;
@@ -75,7 +79,30 @@ export function EpisodePlayer({ src, format, poster, title }: Props) {
     }
 
     return cleanup;
-  }, [src, format]);
+  }, [src, format, isYouTube]);
+
+  if (isYouTube) {
+    if (!youtubeId) {
+      return (
+        <div className="flex h-full w-full items-center justify-center bg-black px-4 text-center text-xs font-semibold text-red-200">
+          رابط يوتيوب غير صالح.
+        </div>
+      );
+    }
+    return (
+      <div className="h-full w-full bg-black">
+        <iframe
+          src={youtubeEmbedUrl(youtubeId)}
+          title={title}
+          className="h-full w-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-full w-full bg-black">

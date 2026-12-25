@@ -31,12 +31,18 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           if [ -z "$TMDB_API_KEY" ] || [ -z "$DATABASE_URL" ]; then
             echo "Missing repository secrets TMDB_API_KEY or DATABASE_URL"
             exit 1
           fi
           printf 'TMDB_API_KEY="%s"\nDATABASE_URL="%s"\nNEXT_PUBLIC_SITE_URL="https://https-turc-drama-ar.netlify.app"\n' "$TMDB_API_KEY" "$DATABASE_URL" > .env
+          if [ -n "$YOUTUBE_API_KEY" ]; then
+            printf 'YOUTUBE_API_KEY="%s"\n' "$YOUTUBE_API_KEY" >> .env
+          else
+            echo "YOUTUBE_API_KEY secret is not set - skipping official YouTube sync."
+          fi
 
       - name: Sync Turkish series catalog
         run: npm run sync:series
@@ -49,3 +55,8 @@ jobs:
 
       - name: Sync ratings and popularity
         run: npm run sync:ratings
+
+      - name: Sync official YouTube episode videos
+        env:
+          YOUTUBE_MAX_PAGES_PER_CHANNEL: "20"
+        run: npm run sync:youtube

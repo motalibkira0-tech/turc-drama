@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { extractYouTubeVideoId } from "@/lib/youtube";
 
-const ALLOWED_FORMATS = new Set(["", "mp4", "hls"]);
+const ALLOWED_FORMATS = new Set(["", "mp4", "hls", "youtube"]);
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -77,7 +78,10 @@ export async function PATCH(request: Request) {
 
   const rawFormat = typeof body?.videoFormat === "string" ? body.videoFormat.trim().toLowerCase() : "";
   if (!ALLOWED_FORMATS.has(rawFormat)) {
-    return NextResponse.json({ error: "صيغة الفيديو يجب أن تكون mp4 أو hls أو تلقائي" }, { status: 400 });
+    return NextResponse.json({ error: "صيغة الفيديو يجب أن تكون mp4 أو hls أو youtube أو تلقائي" }, { status: 400 });
+  }
+  if (videoUrl && rawFormat === "youtube" && !extractYouTubeVideoId(videoUrl)) {
+    return NextResponse.json({ error: "رابط يوتيوب غير صالح. استخدم رابط فيديو YouTube كاملًا." }, { status: 400 });
   }
   const videoFormat = videoUrl ? (rawFormat || null) : null;
 

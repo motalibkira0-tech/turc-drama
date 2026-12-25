@@ -7,6 +7,13 @@ import { RefreshCw, CheckCircle2, XCircle, Clock, ExternalLink } from "lucide-re
 type Log = { id: number; type: string; status: string; message: string | null; createdAt: string; finishedAt: string | null };
 
 const ACTIONS_URL = "https://github.com/motalibkira0-tech/turc-drama/actions/workflows/sync.yml";
+const TYPE_LABELS: Record<string, string> = {
+  SERIES: "المسلسلات",
+  EPISODES: "الحلقات",
+  RATINGS: "التقييمات",
+  FULL: "مزامنة كاملة",
+  MANUAL: "يدوي",
+};
 
 export default function AdminSyncPage() {
   const [logs, setLogs] = useState<Log[]>([]);
@@ -35,7 +42,7 @@ export default function AdminSyncPage() {
           </a>
           <p className="mt-3 text-sm text-zinc-400 leading-7">
             اضغط في GitHub على زر <span className="font-semibold text-white">Run workflow</span> لتشغيل المزامنة يدوياً، أو انتظر التشغيل اليومي التلقائي (03:00 UTC).
-            تستغرق المزامنة الكاملة عدة دقائق لأنها تجلب المسلسلات والحلقات والتقييمات الحقيقية من TMDB.
+            تستغرق المزامنة الكاملة عدة دقائق لأنها تجلب المسلسلات والحلقات والتقييمات الحقيقية من TMDB، ثم تفحص قنوات YouTube الرسمية للقنوات التركية لإضافة روابط الحلقات الكاملة تلقائياً عند إعداد المفتاح <code className="text-brand-gold" dir="ltr">YOUTUBE_API_KEY</code>.
           </p>
           <p className="mt-2 text-xs text-zinc-500 leading-6">
             ملاحظة: على استضافة Netlify المجانية تتوقف دوال الخادم بعد ~30 ثانية، لذلك المزامنة الكاملة تعمل عبر GitHub Actions وليس من زر داخل الموقع.
@@ -47,6 +54,7 @@ export default function AdminSyncPage() {
               <li>المسلسلات: يومياً</li>
               <li>الحلقات الأخيرة: يومياً</li>
               <li>التقييمات والشعبية: يومياً</li>
+              <li>فيديوهات YouTube الرسمية: يومياً (عند إعداد <code className="text-brand-gold" dir="ltr">YOUTUBE_API_KEY</code>)</li>
             </ul>
             <p className="mt-3 text-xs text-zinc-500">
               المهمة: Daily TMDB Sync في GitHub Actions (ملف <code className="text-brand-gold">.github/workflows/sync.yml</code>).
@@ -67,7 +75,7 @@ export default function AdminSyncPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     {log.status === "SUCCESS" ? <CheckCircle2 className="h-4 w-4 text-emerald-300" /> : log.status === "FAILED" ? <XCircle className="h-4 w-4 text-red-300" /> : <Clock className="h-4 w-4 text-amber-300" />}
-                    <span className="font-semibold text-white text-sm">{log.type}</span>
+                    <span className="font-semibold text-white text-sm">{TYPE_LABELS[log.type] || log.type}</span>
                     <span className={`text-xs ${log.status === "SUCCESS" ? "text-emerald-300" : log.status === "FAILED" ? "text-red-300" : "text-amber-300"}`}>{log.status}</span>
                   </div>
                   <span className="text-[11px] text-zinc-500">{new Date(log.createdAt).toLocaleString("ar-EG")}</span>

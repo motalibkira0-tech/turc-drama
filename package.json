@@ -16,6 +16,7 @@
     "sync:episodes": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts episodes",
     "sync:episodes:all": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts episodes-all",
     "sync:ratings": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts ratings",
+    "sync:youtube": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts youtube",
     "sync:all": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts all"
   },
   "dependencies": {

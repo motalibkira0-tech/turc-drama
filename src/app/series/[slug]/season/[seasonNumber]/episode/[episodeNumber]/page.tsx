@@ -53,6 +53,8 @@ export default async function EpisodePage({ params }: Props) {
   const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(watchQuery)}`;
   const webSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${watchQuery} izle`)}`;
   const hasVideo = Boolean(episode.videoUrl);
+  const isYouTubeVideo =
+    hasVideo && (episode.videoFormat === "youtube" || /(?:youtube\.com|youtu\.be)/i.test(episode.videoUrl || ""));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -126,8 +128,18 @@ export default async function EpisodePage({ params }: Props) {
                     <Search className="h-4 w-4" />
                     البحث عن مصادر رسمية أخرى
                   </a>
+                  {isYouTubeVideo && episode.videoUrl ? (
+                    <a href={episode.videoUrl} target="_blank" rel="noopener noreferrer" className="btn-outline !py-2 text-xs">
+                      <ExternalLink className="h-4 w-4" />
+                      فتح على YouTube
+                    </a>
+                  ) : null}
                 </div>
-                <p className="mt-3 text-xs text-zinc-500">يُشغّل الفيديو من المصدر المضاف من إدارة الموقع. إذا لم يبدأ التشغيل فقد يكون المصدر غير متاح مؤقتًا أو لا يسمح بالتشغيل من مواقع أخرى.</p>
+                <p className="mt-3 text-xs text-zinc-500">
+                  {isYouTubeVideo
+                    ? "الفيديو مضمّن من قناة YouTube الرسمية المضافة من إدارة الموقع. إذا لم يبدأ التشغيل فقد يكون الفيديو غير متاح في بلدك أو أُزيل من القناة."
+                    : "يُشغّل الفيديو من المصدر المضاف من إدارة الموقع. إذا لم يبدأ التشغيل فقد يكون المصدر غير متاح مؤقتًا أو لا يسمح بالتشغيل من مواقع أخرى."}
+                </p>
               </>
             ) : (
               <>
@@ -149,7 +161,7 @@ export default async function EpisodePage({ params }: Props) {
             <div className="mt-6 card-surface p-5">
               <h2 className="text-lg font-bold text-white mb-3">ملخص الحلقة</h2>
               <p className="text-zinc-300 leading-8">{overview}</p>
-              <p className="mt-4 text-xs text-zinc-500">* المعلومات تُعرض لأغراض التعريف والمتابعة فقط. عند توفر مشغل فالفيديو من مصدر رسمي مضاف من إدارة الموقع، وإلا فزر المشاهدة يفتح بحثًا خارجيًا في المصادر الرسمية.</p>
+              <p className="mt-4 text-xs text-zinc-500">* المعلومات تُعرض لأغراض التعريف والمتابعة فقط. عند توفر مشغل الفيديو من مصدر رسمي مضاف من إدارة الموقع (قناة YouTube رسمية أو ملف مرخّص)، وإلا فزر المشاهدة يفتح بحثًا خارجيًا في المصادر الرسمية.</p>
             </div>
 
             {episode.trailerKey && (

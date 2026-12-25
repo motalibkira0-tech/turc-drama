@@ -126,9 +126,10 @@ model Episode {
   voteAverage   Float     @default(0)
   voteCount     Int       @default(0)
   trailerKey    String?
-  // Optional licensed video source added manually from the admin panel.
+  // Optional licensed video source: admin-added MP4/HLS/YouTube, or official
+  // broadcaster/series YouTube uploads matched automatically by the sync job.
   videoUrl      String?   @db.Text
-  videoFormat   String?   // "mp4" | "hls" | null (auto-detect)
+  videoFormat   String?   // "mp4" | "hls" | "youtube" | null (auto-detect)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

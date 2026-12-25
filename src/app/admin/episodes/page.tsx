@@ -140,8 +140,8 @@ export default function AdminEpisodesPage() {
   return (
     <AdminShell title="مشغل الحلقات">
       <div className="mb-4 rounded-xl border border-brand-gold/20 bg-brand-gold/5 p-4 text-xs leading-6 text-zinc-300">
-        أضف هنا روابط فيديو <span className="font-bold text-white">MP4</span> أو <span className="font-bold text-white">HLS (m3u8)</span> التي تملك حق نشرها أو بثها فقط.
-        تظهر هذه الروابط كمشغّل فيديو داخل صفحة الحلقة. اترك الحقل فارغًا واحفظ لحذف الرابط.
+        أضف هنا روابط فيديو <span className="font-bold text-white">YouTube الرسمي</span> أو <span className="font-bold text-white">MP4</span> أو <span className="font-bold text-white">HLS (m3u8)</span> التي تملك حق نشرها أو بثها فقط.
+        تظهر هذه الروابط كمشغّل فيديو داخل صفحة الحلقة، كما تُضاف فيديوهات الحلقات تلقائيًا من قنوات القنوات التركية الرسمية عند تفعيل مفتاح YouTube API. اترك الحقل فارغًا واحفظ لحذف الرابط.
       </div>
 
       <div className="card-surface p-4 mb-4">
@@ -256,7 +256,7 @@ export default function AdminEpisodesPage() {
                     <input
                       dir="ltr"
                       className="input !py-2 text-xs"
-                      placeholder="https://example.com/video.mp4  أو  https://example.com/stream.m3u8"
+                      placeholder="https://www.youtube.com/watch?v=...  أو  https://example.com/video.mp4  أو  .m3u8"
                       value={draft.videoUrl}
                       onChange={(e) => updateDraft(ep.id, { videoUrl: e.target.value })}
                     />
@@ -267,6 +267,7 @@ export default function AdminEpisodesPage() {
                       onChange={(e) => updateDraft(ep.id, { videoFormat: e.target.value })}
                     >
                       <option value="">تلقائي (حسب الرابط)</option>
+                      <option value="youtube">YouTube</option>
                       <option value="mp4">MP4</option>
                       <option value="hls">HLS (m3u8)</option>
                     </select>
