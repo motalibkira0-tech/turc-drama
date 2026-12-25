@@ -1,4 +1,4 @@
-﻿import prisma from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { formatDateAr } from "@/lib/utils";
 import Link from "next/link";

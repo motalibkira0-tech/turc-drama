@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, Clock, Play } from "lucide-react";
+import { Calendar, Play } from "lucide-react";
 import { TMDB_IMAGE } from "@/lib/constants";
 import { getArabicSeriesTitle, formatShortDateAr } from "@/lib/utils";
 

@@ -89,7 +89,7 @@ export default async function HomePage() {
                   <p className="text-brand-gold font-semibold mb-2">قسم خاص</p>
                   <h2 className="text-3xl md:text-4xl font-extrabold text-white">مسلسل المدينة البعيدة</h2>
                   <p className="mt-3 text-zinc-300 leading-7 max-w-xl">
-                    تابع كل ما يخص مسلسل "المدينة البعيدة" (Uzak Şehir): الحلقات، الممثلين، والمعلومات المحدثة تلقائياً من TMDB.
+                    تابع كل ما يخص مسلسل &quot;المدينة البعيدة&quot; (Uzak Şehir): الحلقات، الممثلين، والمعلومات المحدثة تلقائياً من TMDB.
                   </p>
                   <div className="mt-5 flex flex-wrap gap-3">
                     <Link href={`/series/${data.cityFar[0].slug}`} className="btn-primary">عرض المسلسل</Link>

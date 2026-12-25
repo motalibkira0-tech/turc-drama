@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -147,7 +147,7 @@ export default function AdminSeriesPage() {
       </div>
 
       <p className="mt-4 text-xs text-zinc-500 leading-6">
-        ملاحظة: "قفل التعديل" يمنع المزامنة التلقائية من استبدال الاسم العربي/الملخص الذي عدّلته يدوياً. البيانات التشغيلية (مثل التقييمات والمواسم) قد تتحدث حسب منطق المزامنة.
+        ملاحظة: &quot;قفل التعديل&quot; يمنع المزامنة التلقائية من استبدال الاسم العربي/الملخص الذي عدّلته يدوياً. البيانات التشغيلية (مثل التقييمات والمواسم) قد تتحدث حسب منطق المزامنة.
       </p>
     </AdminShell>
   );

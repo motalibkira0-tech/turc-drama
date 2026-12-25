@@ -199,7 +199,7 @@ export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummar
   }
 }
 
-export async function syncRecentEpisodes(daysBack = 14): Promise<SyncSummary> {
+export async function syncRecentEpisodes(): Promise<SyncSummary> {
   const log = await logSyncStart("EPISODES");
   const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
 
