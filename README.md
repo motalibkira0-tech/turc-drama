@@ -239,18 +239,17 @@ npm run db:seed-admin
 
 هذا سيجلب المسلسلات التركية الحقيقية من TMDB ويخزنها في قاعدة البيانات.
 
-## الخطوة 18: التحديث التلقائي بعد النشر
+## الخطوة 18: التحديث التلقائي بعد النشر (GitHub Actions)
 
-لضمان التحديث اليومي على الخطة المجانية، استخدم **cron-job.org** (مجاني):
+مزامنة Netlify عبر `/api/cron/sync-all` تتجاوز مهلة دوال Netlify المجانية (~30 ثانية)، لذلك التحديث التلقائي يعمل عبر **GitHub Actions** باستخدام نفس سكربتات المزامنة (بدون حد زمني قصير):
 
-1. أنشئ حساب على https://cron-job.org
-2. أنشئ Cron Job جديد:
-   - URL: `https://turc-drama.netlify.app/api/cron/sync-all` (استبدل بنطاقك الفعلي)
-   - Schedule: مرة يوميًا
-   - Method: GET
-   - Header:
-     - `Authorization: Bearer YOUR_CRON_SECRET` (نفس قيمة `CRON_SECRET` في Netlify)
-3. احفظ وشغّل **Test Run** وتأكد من نجاح الاستجابة.
+1. افتح المستودع على GitHub → **Settings → Secrets and variables → Actions**
+2. أضف سرّين (Secrets) جديدين:
+   - `TMDB_API_KEY` = مفتاح TMDB
+   - `DATABASE_URL` = رابط Neon
+3. اذهب إلى تبويب **Actions** → اختر **Daily TMDB Sync** → **Run workflow** لتشغيل أول مزامنة تجريبية ومتابعة نجاحها.
+4. المهمة مجدولة يوميًا الساعة 03:00 UTC تلقائيًا (الملف `.github/workflows/sync.yml`).
+5. أوقف/احذف أي مهمة قديمة في cron-job.org كانت تستدعي `/api/cron/sync-all` على Netlify.
 
 بهذا سيتم تحديث الموقع تلقائيًا حتى وأنت نائم.
 

@@ -2,67 +2,64 @@
 
 import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { RefreshCw, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { RefreshCw, CheckCircle2, XCircle, Clock, ExternalLink } from "lucide-react";
 
 type Log = { id: number; type: string; status: string; message: string | null; createdAt: string; finishedAt: string | null };
+
+const ACTIONS_URL = "https://github.com/motalibkira0-tech/turc-drama/actions/workflows/sync.yml";
 
 export default function AdminSyncPage() {
   const [logs, setLogs] = useState<Log[]>([]);
   const [loading, setLoading] = useState(false);
-  const [msg, setMsg] = useState("");
 
   const load = async () => {
-    const res = await fetch("/api/admin/sync", { cache: "no-store" });
-    const data = await res.json();
-    setLogs(data.items || []);
-  };
-
-  useEffect(() => { load(); }, []);
-
-  const run = async (type: string) => {
     setLoading(true);
-    setMsg(`جارٍ تشغيل المزامنة: ${type} ...`);
     try {
-      const res = await fetch("/api/admin/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type }) });
+      const res = await fetch("/api/admin/sync", { cache: "no-store" });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "فشلت المزامنة");
-      setMsg(`تمت المزامنة بنجاح (${type}).`);
-      await load();
-    } catch (e: any) {
-      setMsg(`خطأ: ${e.message || "فشل غير معروف"}`);
-      await load();
+      setLogs(data.items || []);
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => { load(); }, []);
+
   return (
     <AdminShell title="المزامنة والتحديث">
       <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
         <div className="card-surface p-5">
-          <h2 className="font-bold text-white mb-4">تشغيل يدوي</h2>
-          <div className="space-y-3">
-            <button disabled={loading} onClick={() => run("series")} className="btn-primary w-full justify-center"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> مزامنة المسلسلات (اكتشاف/تحديث)</button>
-            <button disabled={loading} onClick={() => run("episodes")} className="btn-outline w-full justify-center"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> تحديث الحلقات الأخيرة</button>
-            <button disabled={loading} onClick={() => run("ratings")} className="btn-outline w-full justify-center"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> تحديث التقييمات والشعبية</button>
-          </div>
-          {msg && <div className="mt-4 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-200">{msg}</div>}
+          <h2 className="font-bold text-white mb-4">تشغيل المزامنة</h2>
+          <a href={ACTIONS_URL} target="_blank" rel="noopener noreferrer" className="btn-primary w-full justify-center">
+            <ExternalLink className="h-4 w-4" /> فتح صفحة المزامنة في GitHub Actions
+          </a>
+          <p className="mt-3 text-sm text-zinc-400 leading-7">
+            اضغط في GitHub على زر <span className="font-semibold text-white">Run workflow</span> لتشغيل المزامنة يدوياً، أو انتظر التشغيل اليومي التلقائي (03:00 UTC).
+            تستغرق المزامنة الكاملة عدة دقائق لأنها تجلب المسلسلات والحلقات والتقييمات الحقيقية من TMDB.
+          </p>
+          <p className="mt-2 text-xs text-zinc-500 leading-6">
+            ملاحظة: على استضافة Netlify المجانية تتوقف دوال الخادم بعد ~30 ثانية، لذلك المزامنة الكاملة تعمل عبر GitHub Actions وليس من زر داخل الموقع.
+          </p>
 
           <div className="mt-6 border-t border-white/10 pt-4 text-sm text-zinc-400 leading-7">
-            <p className="font-semibold text-white mb-2">الجدولة التلقائية (Vercel Cron)</p>
+            <p className="font-semibold text-white mb-2">جدولة التحديث التلقائي</p>
             <ul className="list-disc pr-5 space-y-1">
-              <li>المسلسلات الجديدة: كل 6 ساعات</li>
-              <li>الحلقات: كل 3 ساعات</li>
+              <li>المسلسلات: يومياً</li>
+              <li>الحلقات الأخيرة: يومياً</li>
               <li>التقييمات والشعبية: يومياً</li>
             </ul>
-            <p className="mt-3 text-xs text-zinc-500">على Vercel Hobby قد تكون حدود Cron محدودة/يومية حسب الخطة. بديل مجاني: cron-job.org لاستدعاء روابط /api/cron/* مع ترويسة Authorization: Bearer CRON_SECRET.</p>
+            <p className="mt-3 text-xs text-zinc-500">
+              المهمة: Daily TMDB Sync في GitHub Actions (ملف <code className="text-brand-gold">.github/workflows/sync.yml</code>).
+            </p>
           </div>
         </div>
 
         <div className="card-surface p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-bold text-white">سجل المزامنة</h2>
-            <button className="btn-outline !px-3 !py-2 text-xs" onClick={load}>تحديث</button>
+            <button className="btn-outline !px-3 !py-2 text-xs" onClick={load} disabled={loading}>
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> تحديث
+            </button>
           </div>
           <div className="space-y-3 max-h-[700px] overflow-auto">
             {logs.length === 0 ? <p className="text-zinc-400 text-sm">لا توجد سجلات بعد.</p> : logs.map((log) => (
