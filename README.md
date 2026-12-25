@@ -1,0 +1,314 @@
+# دراما تركية | Turc Drama
+
+مشروع موقع عربي متكامل للمسلسلات التركية (Next.js 14 + TypeScript + Tailwind + Prisma + PostgreSQL + TMDB API).
+
+## ما الذي تم تجهيزه بالفعل في المشروع
+
+- ✅ ربط TMDB API الحقيقي (الكود جاهز ويجلب المسلسلات/المواسم/الحلقات/الممثلين/الصور/التقييمات).
+- ✅ ملف `.env.local` تم إنشاؤه محليًا ووضع مفتاح TMDB الذي أعطيتني إياه داخله.
+- ✅ ملف `.env.example` جاهز (بدون مفاتيح حقيقية) لرفعه إلى GitHub.
+- ✅ `.gitignore` يمنع رفع `.env` و`.env.local`.
+- ✅ نظام مزامنة تلقائي عبر Cron endpoint: `/api/cron/sync-all` + مسارات منفصلة.
+- ✅ لوحة إدارة: تسجيل دخول، إدارة المسلسلات، المقالات، الإعدادات، سجل المزامنة.
+- ✅ صفحات: الرئيسية، تفاصيل مسلسل، صفحة حلقة، بحث، جدول عرض، مفضلة، مقالات، صفحات قانونية.
+- ✅ SEO: sitemap, robots, metadata, OpenGraph.
+
+## مهم جدًا (أمان المفتاح)
+- **لا ترفع `.env.local` إلى GitHub أبدًا.**
+- المفتاح الموجود محليًا هو للاستخدام على جهازك/الخادم فقط.
+- على Vercel ستضع المفتاح في إعدادات Environment Variables (شرح أدناه).
+
+## حالة اختبار TMDB من طرفي
+تم اختبار المفتاح الذي أعطيتهني عبر TMDB API ونجح الاتصال، وتمت إعادة نتائج لمسلسلات تركية (مثال: البيانات تعود بشكل طبيعي). هذا يؤكد أن المفتاح يعمل.
+
+> ملاحظة: على هذا الجهاز لا يوجد `node/npm/git` مثبتًا في PATH داخل البيئة الحالية، لذلك لم أستطع تشغيل `npm install`/`next build` من هنا. لكن المشروع مهيأ بالكامل، وستعمل الخطوات أدناه على جهازك بعد تثبيت الأدوات.
+
+---
+
+# خطوات التنفيذ للمبتدئ (من البداية للنهاية)
+
+## الخطوة 1: تثبيت البرامج المطلوبة على الكمبيوتر (Windows)
+
+1. **Node.js (LTS)**: حمّل وثبّت من https://nodejs.org (اختر LTS).
+   - بعد التثبيت أعد فتح PowerShell.
+   - تأكد:
+   ```powershell
+   node -v
+   npm -v
+   ```
+2. **Git**: حمّل من https://git-scm.com/download/win وثبّت الإعدادات الافتراضية.
+   - تأكد:
+   ```powershell
+   git --version
+   ```
+3. **VS Code (اختياري لكن مفيد)**: https://code.visualstudio.com
+
+## الخطوة 2: فتح مجلد المشروع
+
+المشروع موجود هنا:
+`C:\Users\techr\OneDrive\Documents\Projet par défaut`
+
+افتح PowerShell داخل المجلد:
+```powershell
+cd "C:\Users\techr\OneDrive\Documents\Projet par défaut"
+```
+
+## الخطوة 3: تثبيت مكتبات المشروع
+
+```powershell
+npm install
+```
+(إذا ظهر تحذير بسيط تجاهله، المهم أن تنتهي بدون أخطاء قاتلة.)
+
+## الخطوة 4: إعداد ملف البيئة المحلي (.env.local)
+
+أنا أنشأت لك ملف `.env.local` بالفعل ووضعّت فيه مفتاح TMDB.
+افتح الملف وتأكد من هذه القيم:
+
+- `TMDB_API_KEY="a54fcbd522d25d75c7418cd8ad3b244a"` (جاهز)
+- `NEXT_PUBLIC_SITE_URL="http://localhost:3000"` (للتجربة المحلية)
+- `DATABASE_URL` (لازم تضبطه بعد إنشاء قاعدة بيانات - الخطوة 5)
+- `AUTH_SECRET` غيّره لنص عشوائي طويل (32+ حرف)
+- `CRON_SECRET` غيّره لنص عشوائي طويل
+
+لتوليد أسرار عشوائية (إذا كان openssl متوفرًا):
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+نفّذ الأمر مرتين: مرة لـ `AUTH_SECRET` ومرة لـ `CRON_SECRET` وضع الناتج في `.env.local`.
+
+## الخطوة 5: إنشاء قاعدة بيانات PostgreSQL مجانية (Neon) - موصى به
+
+1. ادخل إلى https://neon.tech وأنشئ حسابًا مجانيًا.
+2. أنشئ مشروع جديد (Project) واختر PostgreSQL.
+3. من لوحة Neon انسخ **Connection string** (يبدأ بـ `postgresql://...`).
+4. الصقه في `.env.local` مكان `DATABASE_URL`:
+   ```env
+   DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
+   ```
+
+> بديل: Supabase (https://supabase.com) مجاني أيضًا. خذ رابط Postgres connection string وضعه في `DATABASE_URL`.
+
+## الخطوة 6: إنشاء جداول قاعدة البيانات
+
+```powershell
+npm run db:push
+```
+هذا ينشئ الجداول في قاعدة البيانات (Series, Episode, Season, Cast, Article, AdminUser, SyncLog...).
+
+## الخطوة 7: إنشاء حساب المدير (لوحة التحكم)
+
+في PowerShell (نفس نافذة المشروع):
+```powershell
+$env:ADMIN_EMAIL="youremail@example.com"
+$env:ADMIN_PASSWORD="StrongPassword123!"
+$env:ADMIN_NAME="مدير الموقع"
+npm run db:seed-admin
+```
+غيّر الإيميل وكلمة المرور لقيمك الخاصة (لا تستخدم كلمة ضعيفة).
+
+## الخطوة 8: تشغيل الموقع محليًا
+
+```powershell
+npm run dev
+```
+ثم افتح المتصفح:
+- الموقع: http://localhost:3000
+- لوحة الإدارة: http://localhost:3000/admin/login
+
+## الخطوة 9: جلب بيانات المسلسلات التركية من TMDB (مهم أول مرة)
+
+بعد تسجيل الدخول للوحة الإدارة:
+1. ادخل إلى صفحة **المزامنة**: http://localhost:3000/admin/sync
+2. اضغط زر مزامنة المسلسلات/تشغيل المزامنة.
+
+أو من Terminal:
+```powershell
+npm run sync:series
+npm run sync:episodes
+```
+(للمزامنة الكاملة)
+```powershell
+npm run sync:all
+```
+
+> قد يستغرق الأمر دقائق حسب عدد المسلسلات والاتصال. ستظهر المسلسلات والبوسترات والحلقات تلقائيًا.
+
+## الخطوة 10: التأكد أن TMDB يعمل
+
+- افتح الصفحة الرئيسية: يجب أن تظهر مسلسلات تركية حقيقية.
+- افتح أي مسلسل: ستجد البوستر، الخلفية، القصة، التقييم، الممثلين، المواسم/الحلقات (حسب ما توفره TMDB).
+- صفحة البحث `/search` تعمل بالعربية/التركية/الإنجليزية.
+
+إذا لم تظهر بيانات:
+- تأكد أن `TMDB_API_KEY` صحيح في `.env.local`
+- تأكد أن قاعدة البيانات متصلة و`npm run db:push` تم بنجاح
+- شغّل `npm run sync:series` وشاهد هل هناك خطأ
+
+---
+
+# النشر على الإنترنت مجانًا (Vercel) + نطاق turc-drama.vercel.app
+
+## الخطوة 11: إنشاء حساب GitHub ورفع المشروع
+
+1. أنشئ حساب على https://github.com
+2. أنشئ مستودع جديد (New repository) باسم `turc-drama` (اجعله Private أو Public كما تريد).
+3. في PowerShell داخل مجلد المشروع:
+
+```powershell
+git init
+git add .
+git commit -m "Initial commit - Turc Drama"
+git branch -M main
+git remote add origin https://github.com/USERNAME/turc-drama.git
+git push -u origin main
+```
+
+استبدل `USERNAME` باسم حسابك.
+
+> تأكد قبل الرفع أن `.env.local` لم يُضاف. الأمر `git status` يجب ألا يظهره.
+
+## الخطوة 12: إنشاء حساب Vercel وربط GitHub
+
+1. ادخل إلى https://vercel.com وسجّل الدخول بحساب GitHub.
+2. اضغط **Add New... > Project**.
+3. اختر مستودع `turc-drama` واضغط **Import**.
+
+## الخطوة 13: ضبط اسم المشروع للحصول على turc-drama.vercel.app
+
+في صفحة إعدادات المشروع على Vercel (Project Settings > General > Project Name):
+- اجعل اسم المشروع: `turc-drama`
+- إذا كان الاسم متاحًا سيكون الرابط: `https://turc-drama.vercel.app`
+- إذا لم يكن متاحًا جرّب: `turcdrama` أو `turc-drama-site` (Vercel سيعطيك رابطًا مجانيًا مشابهًا).
+
+**لا يمكنني حجز الاسم لك بنفسي** لأن ذلك يحتاج حسابك، لكنك ستراه مباشرة في Vercel هل هو متاح أم لا.
+
+## الخطوة 14: إضافة متغيرات البيئة في Vercel (مهم جدًا)
+
+في Vercel: Project > Settings > Environment Variables
+أضف المتغيرات التالية (واحدًا واحدًا):
+
+| Name | Value | ملاحظة |
+|---|---|---|
+| `DATABASE_URL` | رابط Neon/Postgres | نفس رابط قاعدة البيانات (يفضل قاعدة إنتاج) |
+| `TMDB_API_KEY` | `a54fcbd522d25d75c7418cd8ad3b244a` | مفتاح TMDB (سري، لا تضعه في الكود) |
+| `NEXT_PUBLIC_SITE_URL` | `https://turc-drama.vercel.app` | رابط موقعك النهائي |
+| `AUTH_SECRET` | قيمة عشوائية طويلة | سر جلسات الأدمن |
+| `CRON_SECRET` | قيمة عشوائية طويلة | لحماية روابط cron |
+
+**أين أضع مفتاح TMDB على Vercel بالضبط؟**
+- Vercel Dashboard → مشروعك → **Settings** → **Environment Variables**
+- في خانة Key اكتب: `TMDB_API_KEY`
+- في خانة Value الصق المفتاح: `a54fcbd522d25d75c7418cd8ad3b244a`
+- اختر Environments: Production (ويمكن Preview/Development أيضًا)
+- اضغط Save
+
+بهذا الشكل المفتاح يبقى على الخادم ولا يظهر للزوار ولا يُرفع إلى GitHub.
+
+## الخطوة 15: النشر (Deploy)
+
+- اضغط **Deploy** في Vercel.
+- انتظر اكتمال البناء.
+- افتح الرابط: `https://turc-drama.vercel.app` (أو الاسم الذي حصلت عليه).
+
+## الخطوة 16: تهيئة قاعدة البيانات بعد النشر
+
+إذا استخدمت نفس قاعدة بيانات Neon:
+- الجداول تكون موجودة إذا نفذت `npm run db:push` مسبقًا.
+- إذا لا، شغّل محليًا مع `DATABASE_URL` الخاص بالإنتاج:
+```powershell
+npm run db:push
+```
+
+ثم أنشئ حساب الأدمن على قاعدة الإنتاج (بنفس الأمر مع متغيرات الإنتاج في `.env.local` مؤقتًا أو عبر تمرير env):
+```powershell
+$env:ADMIN_EMAIL="youremail@example.com"
+$env:ADMIN_PASSWORD="StrongPassword123!"
+$env:ADMIN_NAME="مدير الموقع"
+npm run db:seed-admin
+```
+
+## الخطوة 17: تشغيل أول مزامنة على الموقع المنشور
+
+بعد النشر:
+1. ادخل `https://turc-drama.vercel.app/admin/login`
+2. سجّل دخولك
+3. اذهب إلى `/admin/sync` واضغط مزامنة
+
+هذا سيجلب المسلسلات التركية الحقيقية من TMDB ويخزنها في قاعدة البيانات.
+
+## الخطوة 18: التحديث التلقائي بعد النشر
+
+تم إعداد `vercel.json` لتشغيل Cron مرة يوميًا:
+- المسار: `/api/cron/sync-all`
+- الجدول: `0 3 * * *` (يوميًا 03:00 UTC)
+
+**مهم حول خطة Vercel المجانية (Hobby):**
+- Vercel Cron متاح لكن قد تكون له قيود على الخطة المجانية/التكرار حسب إعدادات حسابك الحالية.
+- إذا لم يعمل Cron على الخطة المجانية أو أردت ضمانًا أكبر، استخدم **cron-job.org** (مجاني):
+
+### بديل مجاني مضمون: cron-job.org
+1. أنشئ حساب على https://cron-job.org
+2. أنشئ Cron Job جديد:
+   - URL: `https://turc-drama.vercel.app/api/cron/sync-all`
+   - Schedule: مرة يوميًا (أو كل 6 ساعات)
+   - Method: GET
+   - Header:
+     - `Authorization: Bearer YOUR_CRON_SECRET` (نفس قيمة `CRON_SECRET` في Vercel)
+3. احفظ وشغّل Test Run.
+
+بهذا سيتم تحديث الموقع تلقائيًا حتى وأنت نائم.
+
+---
+
+# أين تضع كل شيء (ملخص سريع)
+
+- مفتاح TMDB محليًا: `.env.local` → `TMDB_API_KEY=...` (موجود بالفعل)
+- مفتاح TMDB على Vercel: Project Settings → Environment Variables → `TMDB_API_KEY`
+- رابط قاعدة البيانات: `DATABASE_URL` في `.env.local` وVercel
+- أسرار الجلسات/الكرون: `AUTH_SECRET`, `CRON_SECRET`
+- لا ترفع أبدًا: `.env.local` أو `.env`
+
+# أوامر Terminal بالترتيب (نسخ/لصق)
+
+```powershell
+cd "C:\Users\techr\OneDrive\Documents\Projet par défaut"
+npm install
+# (عدّل .env.local وضع DATABASE_URL و AUTH_SECRET و CRON_SECRET)
+npm run db:push
+$env:ADMIN_EMAIL="youremail@example.com"
+$env:ADMIN_PASSWORD="StrongPassword123!"
+$env:ADMIN_NAME="مدير الموقع"
+npm run db:seed-admin
+npm run dev
+# في نافذة أخرى بعد تشغيل dev (أو أوقفه مؤقتًا):
+npm run sync:series
+```
+
+للنشر:
+```powershell
+git init
+git add .
+git commit -m "Initial commit - Turc Drama"
+git branch -M main
+git remote add origin https://github.com/USERNAME/turc-drama.git
+git push -u origin main
+```
+
+# حل مشاكل شائعة
+
+- **npm غير معروف**: ثبّت Node.js وأعد فتح PowerShell.
+- **خطأ Prisma / DATABASE_URL**: تأكد أن رابط Neon صحيح وينتهي بـ `sslmode=require`.
+- **لا تظهر مسلسلات**: شغّل المزامنة من `/admin/sync` أو `npm run sync:series`.
+- **Unauthorized في cron**: تأكد من header `Authorization: Bearer <CRON_SECRET>`.
+- **Build فشل على Vercel**: تأكد من إضافة كل Environment Variables ثم Redeploy.
+- **الاسم turc-drama.vercel.app غير متاح**: اختر اسم مشروع قريب (مثل `turc-drama-site`) من إعدادات مشروع Vercel.
+
+# ملاحظة قانونية مهمة (TMDB)
+- هذا المنتج يستخدم TMDB API لكنه غير معتمد من TMDB.
+- يجب إبقاء إسناد TMDB في الموقع (موجود في الفوتر).
+- الاستخدام التجاري قد يتطلب مراجعة شروط TMDB/الترخيص.
+- لا تستضف حلقات فيديو محمية بحقوق النشر بدون ترخيص.
+
+---
+تم تجهيز المشروع ليكون جاهزًا للربط الحقيقي بـ TMDB والنشر. الخطوات التي تحتاج منك تنفيذها فعليًا على جهازك/حساباتك: تثبيت Node/Git، إنشاء قاعدة بيانات Neon، إنشاء حساب GitHub/Vercel، وضع المتغيرات، ثم Deploy.

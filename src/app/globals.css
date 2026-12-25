@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0a0a0a;
+  --bg-card: #181818;
+  --red: #c41e2a;
+  --gold: #d4a853;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+@layer base {
+  * {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  ::selection {
+    background: rgba(196, 30, 42, 0.35);
+    color: white;
+  }
+}
+
+@layer components {
+  .container-shell {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .section-title {
+    @apply text-2xl md:text-3xl font-extrabold tracking-tight text-white;
+  }
+  .section-subtitle {
+    @apply text-sm md:text-base text-brand-muted mt-1;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-red px-5 py-2.5 font-bold text-white transition hover:bg-brand-redDark focus:outline-none focus:ring-2 focus:ring-brand-red/50;
+  }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-gold px-5 py-2.5 font-bold text-black transition hover:bg-brand-goldLight;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-5 py-2.5 font-semibold text-white transition hover:bg-white/10;
+  }
+  .card-surface {
+    @apply rounded-2xl border border-white/10 bg-brand-card/80 backdrop-blur;
+  }
+  .input {
+    @apply w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-white placeholder:text-zinc-500 outline-none transition focus:border-brand-gold/60 focus:ring-2 focus:ring-brand-gold/20;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-zinc-200;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Hide scrollbar for horizontal carousels */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.hero-slide {
+  animation: heroFade 0.7s ease-out;
+}
+@keyframes heroFade {
+  from { opacity: 0.4; transform: scale(1.01); }
+  to { opacity: 1; transform: scale(1); }
+}

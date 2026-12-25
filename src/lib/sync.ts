@@ -1,0 +1,351 @@
+import prisma from "./prisma";
+import {
+  discoverTurkishSeries,
+  getTvDetailsMultiLang,
+  getSeasonDetailsMultiLang,
+  isTurkishSeries,
+  mapTmdbStatus,
+  pickTrailer,
+} from "./tmdb";
+import { buildSeriesSlug } from "./utils";
+import type { Prisma } from "@prisma/client";
+
+type SyncSummary = {
+  scanned: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: number;
+};
+
+function toDate(value?: string | null) {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function pickOverview(ar?: string | null, tr?: string | null, en?: string | null) {
+  const clean = (v?: string | null) => (v && v.trim() ? v.trim() : null);
+  return {
+    overviewAr: clean(ar),
+    overviewTr: clean(tr),
+    overviewEn: clean(en),
+  };
+}
+
+async function logSyncStart(type: "SERIES" | "EPISODES" | "RATINGS" | "FULL" | "MANUAL", seriesId?: number) {
+  return prisma.syncLog.create({
+    data: { type, status: "RUNNING", seriesId: seriesId ?? null, startedAt: new Date() },
+  });
+}
+
+async function logSyncEnd(
+  id: number,
+  status: "SUCCESS" | "FAILED",
+  message: string,
+  details?: unknown
+) {
+  return prisma.syncLog.update({
+    where: { id },
+    data: { status, message, details: details as Prisma.InputJsonValue, finishedAt: new Date() },
+  });
+}
+
+export async function upsertSeriesFromTmdbId(tmdbId: number): Promise<"created" | "updated" | "skipped"> {
+  const { ar, tr, en, base } = await getTvDetailsMultiLang(tmdbId);
+
+  // Safety: only Turkish shows
+  if (!isTurkishSeries(base)) {
+    return "skipped";
+  }
+
+  const existing = await prisma.series.findUnique({ where: { tmdbId } });
+  const nameAr = ar?.name?.trim() || null;
+  const nameTr = tr?.name?.trim() || base.original_name?.trim() || null;
+  const nameEn = en?.name?.trim() || null;
+  const originalName = base.original_name?.trim() || nameTr || nameEn || nameAr || `TMDB ${tmdbId}`;
+
+  // Never overwrite manual editorial title/overview if locked.
+  const manualLock = existing?.isManualLock ?? false;
+  const overviews = pickOverview(ar?.overview, tr?.overview, en?.overview);
+
+  const slug = existing?.slug || buildSeriesSlug(nameEn || nameTr || originalName || String(tmdbId), tmdbId);
+  const trailerKey = pickTrailer(ar?.videos) || pickTrailer(en?.videos) || pickTrailer(tr?.videos);
+
+  const data = {
+    tmdbId,
+    slug,
+    nameAr: manualLock && existing?.nameAr ? existing.nameAr : nameAr,
+    nameTr,
+    nameEn,
+    originalName,
+    overviewAr: manualLock && existing?.overviewAr ? existing.overviewAr : overviews.overviewAr,
+    overviewTr: overviews.overviewTr,
+    overviewEn: overviews.overviewEn,
+    posterPath: base.poster_path,
+    backdropPath: base.backdrop_path,
+    firstAirDate: toDate(base.first_air_date),
+    lastAirDate: toDate(base.last_air_date),
+    status: mapTmdbStatus(base.status),
+    voteAverage: base.vote_average || 0,
+    voteCount: base.vote_count || 0,
+    popularity: base.popularity || 0,
+    numberOfSeasons: base.number_of_seasons || 0,
+    numberOfEpisodes: base.number_of_episodes || 0,
+    episodeRunTime: base.episode_run_time?.[0] ?? null,
+    genres: (base.genres || []).map((g) => g.name).filter(Boolean),
+    networks: (base.networks || []).map((n) => n.name).filter(Boolean),
+    originCountry: base.origin_country || [],
+    originalLanguage: base.original_language || "tr",
+    trailerKey,
+    nextEpisodeAirDate: toDate(base.next_episode_to_air?.air_date),
+    lastSyncedAt: new Date(),
+  };
+
+  const series = await prisma.series.upsert({
+    where: { tmdbId },
+    create: data,
+    update: data,
+  });
+
+  // Seasons (metadata only; episodes synced separately for efficiency)
+  for (const s of base.seasons || []) {
+    if (s.season_number < 0) continue;
+    await prisma.season.upsert({
+      where: { seriesId_seasonNumber: { seriesId: series.id, seasonNumber: s.season_number } },
+      create: {
+        tmdbId: s.id,
+        seriesId: series.id,
+        seasonNumber: s.season_number,
+        name: s.name || `الموسم ${s.season_number}`,
+        overview: s.overview || null,
+        posterPath: s.poster_path,
+        airDate: toDate(s.air_date),
+        episodeCount: s.episode_count || 0,
+      },
+      update: {
+        tmdbId: s.id,
+        name: s.name || `الموسم ${s.season_number}`,
+        overview: s.overview || null,
+        posterPath: s.poster_path,
+        airDate: toDate(s.air_date),
+        episodeCount: s.episode_count || 0,
+      },
+    });
+  }
+
+  // Cast (top 18)
+  const cast = (base.credits?.cast || []).slice(0, 18);
+  // Replace cast for simplicity but keep stable (delete+insert is ok for synced data)
+  await prisma.castMember.deleteMany({ where: { seriesId: series.id } });
+  if (cast.length > 0) {
+    await prisma.castMember.createMany({
+      data: cast.map((c, idx) => ({
+        tmdbId: c.id,
+        seriesId: series.id,
+        name: c.name,
+        character: c.character || null,
+        profilePath: c.profile_path,
+        order: c.order ?? idx,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  return existing ? "updated" : "created";
+}
+
+export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummary> {
+  const log = await logSyncStart("SERIES");
+  const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
+  const seen = new Set<number>();
+
+  try {
+    // Strategy: pull popular Turkish series (TR) and also Turkish-language shows.
+    const queries: Array<{ label: string; params: Record<string, any> }> = [
+      { label: "popular_tr", params: { sort_by: "popularity.desc", with_original_language: "tr", with_origin_country: "TR" } },
+      { label: "vote_tr", params: { sort_by: "vote_average.desc", with_original_language: "tr", with_origin_country: "TR", "vote_count.gte": 50 } },
+      { label: "airing_tr", params: { sort_by: "popularity.desc", with_original_language: "tr", with_origin_country: "TR", "first_air_date.gte": "2015-01-01" } },
+    ];
+
+    for (const q of queries) {
+      for (let page = 1; page <= maxPages; page++) {
+        const res = await discoverTurkishSeries({ page, ...q.params });
+        for (const item of res.results || []) {
+          if (!isTurkishSeries(item)) continue;
+          if (seen.has(item.id)) continue;
+          seen.add(item.id);
+          summary.scanned++;
+          try {
+            const result = await upsertSeriesFromTmdbId(item.id);
+            if (result === "created") summary.created++;
+            else if (result === "updated") summary.updated++;
+            else summary.skipped++;
+          } catch (err) {
+            summary.errors++;
+            console.error("sync series item error", item.id, err);
+          }
+        }
+        if (page >= (res.total_pages || 1)) break;
+      }
+    }
+
+    await logSyncEnd(log.id, "SUCCESS", `تمت مزامنة المسلسلات: ${summary.created} جديد، ${summary.updated} تحديث`, summary);
+    return summary;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown sync error";
+    await logSyncEnd(log.id, "FAILED", message, summary);
+    throw err;
+  }
+}
+
+export async function syncRecentEpisodes(daysBack = 14): Promise<SyncSummary> {
+  const log = await logSyncStart("EPISODES");
+  const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
+
+  try {
+    // Only sync series that are active or recently updated / airing soon
+    const since = new Date();
+    since.setDate(since.getDate() - 120);
+    const seriesList = await prisma.series.findMany({
+      where: {
+        isHidden: false,
+        OR: [
+          { status: "RETURNING" },
+          { status: "IN_PRODUCTION" },
+          { nextEpisodeAirDate: { not: null } },
+          { lastAirDate: { gte: since } },
+        ],
+      },
+      select: { id: true, tmdbId: true, nameAr: true, nameTr: true, numberOfSeasons: true },
+      orderBy: [{ nextEpisodeAirDate: "desc" }, { popularity: "desc" }],
+      take: 60, // cap to respect API limits
+    });
+
+    for (const s of seriesList) {
+      summary.scanned++;
+      try {
+        // refresh details for next episode date & counts
+        await upsertSeriesFromTmdbId(s.tmdbId);
+
+        const full = await prisma.series.findUnique({
+          where: { id: s.id },
+          include: { seasons: { select: { id: true, seasonNumber: true, episodeCount: true } } },
+        });
+        if (!full) continue;
+
+        // Sync last 2 seasons max, and only recent seasons with episodes
+        const seasonsToSync = full.seasons
+          .filter((se) => se.seasonNumber > 0 && se.episodeCount > 0)
+          .sort((a, b) => b.seasonNumber - a.seasonNumber)
+          .slice(0, 2);
+
+        for (const season of seasonsToSync) {
+          const details = await getSeasonDetailsMultiLang(full.tmdbId, season.seasonNumber);
+          const base = details.base;
+          if (!base?.episodes) continue;
+          for (const ep of base.episodes) {
+            // only keep reasonably recent or all episodes in that recent season (small volume)
+            // We'll upsert all in last 2 seasons to keep episode pages accurate.
+            const airDate = toDate(ep.air_date);
+            const arEp = details.ar?.episodes?.find((e) => e.episode_number === ep.episode_number);
+            const enEp = details.en?.episodes?.find((e) => e.episode_number === ep.episode_number);
+            const trEp = details.tr?.episodes?.find((e) => e.episode_number === ep.episode_number);
+
+            const existing = await prisma.episode.findUnique({
+              where: { seriesId_seasonNumber_episodeNumber: { seriesId: full.id, seasonNumber: ep.season_number, episodeNumber: ep.episode_number } },
+              select: { id: true },
+            });
+
+            await prisma.episode.upsert({
+              where: { seriesId_seasonNumber_episodeNumber: { seriesId: full.id, seasonNumber: ep.season_number, episodeNumber: ep.episode_number } },
+              create: {
+                tmdbId: ep.id,
+                seasonId: season.id,
+                seriesId: full.id,
+                seasonNumber: ep.season_number,
+                episodeNumber: ep.episode_number,
+                nameAr: arEp?.name || null,
+                nameEn: enEp?.name || ep.name || null,
+                nameTr: trEp?.name || null,
+                overviewAr: arEp?.overview || null,
+                overviewEn: enEp?.overview || ep.overview || null,
+                overviewTr: trEp?.overview || null,
+                stillPath: ep.still_path,
+                airDate,
+                runtime: ep.runtime ?? null,
+                voteAverage: ep.vote_average || 0,
+                voteCount: ep.vote_count || 0,
+              },
+              update: {
+                tmdbId: ep.id,
+                seasonId: season.id,
+                nameAr: arEp?.name || null,
+                nameEn: enEp?.name || ep.name || null,
+                nameTr: trEp?.name || null,
+                overviewAr: arEp?.overview || null,
+                overviewEn: enEp?.overview || ep.overview || null,
+                overviewTr: trEp?.overview || null,
+                stillPath: ep.still_path,
+                airDate,
+                runtime: ep.runtime ?? null,
+                voteAverage: ep.vote_average || 0,
+                voteCount: ep.vote_count || 0,
+              },
+            });
+
+            if (existing) summary.updated++; else summary.created++;
+          }
+        }
+      } catch (err) {
+        summary.errors++;
+        console.error("sync episodes error for series", s.tmdbId, err);
+      }
+    }
+
+    await logSyncEnd(log.id, "SUCCESS", `تم تحديث الحلقات: ${summary.created} جديدة، ${summary.updated} محدثة`, summary);
+    return summary;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown episodes sync error";
+    await logSyncEnd(log.id, "FAILED", message, summary);
+    throw err;
+  }
+}
+
+export async function syncRatingsAndPopularity(): Promise<SyncSummary> {
+  const log = await logSyncStart("RATINGS");
+  const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
+  try {
+    const seriesList = await prisma.series.findMany({
+      where: { isHidden: false },
+      select: { id: true, tmdbId: true },
+      orderBy: { popularity: "desc" },
+      take: 120,
+    });
+    for (const s of seriesList) {
+      summary.scanned++;
+      try {
+        const result = await upsertSeriesFromTmdbId(s.tmdbId);
+        if (result === "updated") summary.updated++;
+        else if (result === "created") summary.created++;
+        else summary.skipped++;
+      } catch (err) {
+        summary.errors++;
+        console.error("ratings sync error", s.tmdbId, err);
+      }
+    }
+    await logSyncEnd(log.id, "SUCCESS", `تم تحديث التقييمات والشعبية لـ ${summary.updated} مسلسل`, summary);
+    return summary;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown ratings sync error";
+    await logSyncEnd(log.id, "FAILED", message, summary);
+    throw err;
+  }
+}
+
+export async function getLastSuccessfulSync() {
+  return prisma.syncLog.findFirst({
+    where: { status: "SUCCESS" },
+    orderBy: { finishedAt: "desc" },
+  });
+}
