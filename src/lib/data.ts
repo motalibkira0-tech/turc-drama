@@ -104,7 +104,7 @@ export async function getSeriesBySlug(slug: string) {
         include: {
           episodes: {
             orderBy: { episodeNumber: "asc" },
-            select: { id: true, seasonNumber: true, episodeNumber: true, nameAr: true, nameEn: true, airDate: true, stillPath: true, runtime: true },
+            select: { id: true, seasonNumber: true, episodeNumber: true, nameAr: true, nameEn: true, airDate: true, stillPath: true, runtime: true, videoUrl: true },
           },
         },
       },

@@ -7,6 +7,7 @@ import { getEpisode } from "@/lib/data";
 import { TMDB_IMAGE, SITE_NAME } from "@/lib/constants";
 import { getArabicSeriesTitle, formatDateAr } from "@/lib/utils";
 import { ShareButtons } from "@/components/ShareButtons";
+import { EpisodePlayer } from "@/components/EpisodePlayer";
 
 export const revalidate = 1800;
 
@@ -51,6 +52,7 @@ export default async function EpisodePage({ params }: Props) {
   const watchQuery = `${seriesSearchName} ${seasonNumber}. Sezon ${episodeNumber}. Bölüm`;
   const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(watchQuery)}`;
   const webSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${watchQuery} izle`)}`;
+  const hasVideo = Boolean(episode.videoUrl);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -79,18 +81,29 @@ export default async function EpisodePage({ params }: Props) {
       <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <div>
           <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
-            <Image src={image} alt={title} fill priority sizes="(max-width:1024px) 100vw, 60vw" className="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-            <a
-              href={youtubeSearchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="شاهد الحلقة على يوتيوب"
-              className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-bold text-white shadow-glow transition hover:bg-brand-red/90"
-            >
-              <PlayCircle className="h-5 w-5" />
-              شاهد الحلقة
-            </a>
+            {hasVideo && episode.videoUrl ? (
+              <EpisodePlayer
+                src={episode.videoUrl}
+                format={episode.videoFormat}
+                poster={image}
+                title={`${seriesTitle} - الموسم ${seasonNumber} الحلقة ${episodeNumber}`}
+              />
+            ) : (
+              <>
+                <Image src={image} alt={title} fill priority sizes="(max-width:1024px) 100vw, 60vw" className="object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                <a
+                  href={youtubeSearchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="شاهد الحلقة على يوتيوب"
+                  className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-bold text-white shadow-glow transition hover:bg-brand-red/90"
+                >
+                  <PlayCircle className="h-5 w-5" />
+                  شاهد الحلقة
+                </a>
+              </>
+            )}
           </div>
 
           <div className="mt-6">
@@ -103,23 +116,40 @@ export default async function EpisodePage({ params }: Props) {
               {episode.runtime ? <span className="inline-flex items-center gap-2"><Clock className="h-4 w-4 text-brand-gold" /> {episode.runtime} دقيقة</span> : null}
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <a href={youtubeSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-primary">
-                <PlayCircle className="h-5 w-5" />
-                شاهد الحلقة
-                <ExternalLink className="h-4 w-4" />
-              </a>
-              <a href={webSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-outline">
-                <Search className="h-4 w-4" />
-                بحث عن المنصات الرسمية
-              </a>
-            </div>
-            <p className="mt-3 text-xs text-zinc-500">يفتح البحث نتائج خارجية على YouTube ومحركات البحث للعثور على الحلقة في القنوات والمنصات الرسمية.</p>
+            {hasVideo ? (
+              <>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                    <PlayCircle className="h-4 w-4" /> الحلقة متاحة للمشاهدة
+                  </span>
+                  <a href={webSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-outline !py-2 text-xs">
+                    <Search className="h-4 w-4" />
+                    البحث عن مصادر رسمية أخرى
+                  </a>
+                </div>
+                <p className="mt-3 text-xs text-zinc-500">يُشغّل الفيديو من المصدر المضاف من إدارة الموقع. إذا لم يبدأ التشغيل فقد يكون المصدر غير متاح مؤقتًا أو لا يسمح بالتشغيل من مواقع أخرى.</p>
+              </>
+            ) : (
+              <>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <a href={youtubeSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                    <PlayCircle className="h-5 w-5" />
+                    شاهد الحلقة
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                  <a href={webSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-outline">
+                    <Search className="h-4 w-4" />
+                    بحث عن المنصات الرسمية
+                  </a>
+                </div>
+                <p className="mt-3 text-xs text-zinc-500">يفتح البحث نتائج خارجية على YouTube ومحركات البحث للعثور على الحلقة في القنوات والمنصات الرسمية.</p>
+              </>
+            )}
 
             <div className="mt-6 card-surface p-5">
               <h2 className="text-lg font-bold text-white mb-3">ملخص الحلقة</h2>
               <p className="text-zinc-300 leading-8">{overview}</p>
-              <p className="mt-4 text-xs text-zinc-500">* المعلومات تُعرض لأغراض التعريف والمتابعة فقط. زر المشاهدة يفتح بحثًا خارجيًا في المصادر الرسمية، والموقع لا يستضيف الحلقة.</p>
+              <p className="mt-4 text-xs text-zinc-500">* المعلومات تُعرض لأغراض التعريف والمتابعة فقط. عند توفر مشغل فالفيديو من مصدر رسمي مضاف من إدارة الموقع، وإلا فزر المشاهدة يفتح بحثًا خارجيًا في المصادر الرسمية.</p>
             </div>
 
             {episode.trailerKey && (

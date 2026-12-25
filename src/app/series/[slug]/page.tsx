@@ -233,6 +233,11 @@ export default async function SeriesPage({ params }: Props) {
                                 {ep.runtime ? ` • ${ep.runtime} دقيقة` : ""}
                               </p>
                             </div>
+                            {ep.videoUrl ? (
+                              <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                <PlayCircle className="h-3 w-3" /> مشاهدة
+                              </span>
+                            ) : null}
                             <ChevronLeft className="h-4 w-4 text-zinc-600 shrink-0" />
                           </Link>
                         ))}
