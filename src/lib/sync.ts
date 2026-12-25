@@ -319,22 +319,30 @@ export async function syncMissingEpisodes(maxSeasons = 1000): Promise<SyncSummar
   const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
 
   try {
-    const seasons = await prisma.season.findMany({
+    // Load every visible season, then compare the stored episode count with
+    // TMDB's expected episodeCount. This catches partially populated seasons,
+    // not only seasons that contain zero episodes.
+    const allSeasons = await prisma.season.findMany({
       where: {
         episodeCount: { gt: 0 },
         series: { isHidden: false },
-        episodes: { none: {} },
       },
       select: {
         id: true,
         seasonNumber: true,
+        episodeCount: true,
+        _count: { select: { episodes: true } },
         series: { select: { id: true, tmdbId: true } },
       },
       orderBy: [{ series: { popularity: "desc" } }, { seasonNumber: "desc" }],
-      take: maxSeasons,
     });
+    const seasons = allSeasons
+      .filter((season) => season._count.episodes < season.episodeCount)
+      .slice(0, Math.max(1, maxSeasons));
 
-    console.log(`episodes backfill: ${seasons.length} seasons to sync`);
+    console.log(
+      `episodes backfill: ${seasons.length} incomplete seasons to sync (of ${allSeasons.length} total)`
+    );
 
     for (const season of seasons) {
       summary.scanned++;
