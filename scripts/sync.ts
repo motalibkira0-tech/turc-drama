@@ -9,7 +9,7 @@ async function main() {
     const result = await syncRecentEpisodes();
     console.log(result);
   } else if (type === "episodes-all") {
-    const maxSeasons = Number(process.argv[3] || 1000);
+    const maxSeasons = Number(process.argv[3] || 0);
     const result = await syncMissingEpisodes(maxSeasons);
     console.log(result);
   } else if (type === "ratings") {
