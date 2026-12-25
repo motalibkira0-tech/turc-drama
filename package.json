@@ -14,6 +14,7 @@
     "db:seed-admin": "tsx --env-file=.env scripts/create-admin.ts",
     "sync:series": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts series",
     "sync:episodes": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts episodes",
+    "sync:episodes:all": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts episodes-all",
     "sync:ratings": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts ratings",
     "sync:all": "tsx --env-file=.env --tsconfig tsconfig.json scripts/sync.ts all"
   },

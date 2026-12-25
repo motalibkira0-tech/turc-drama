@@ -13,7 +13,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -43,6 +43,9 @@ jobs:
 
       - name: Sync recent episodes
         run: npm run sync:episodes
+
+      - name: Backfill all missing episodes
+        run: npm run sync:episodes:all
 
       - name: Sync ratings and popularity
         run: npm run sync:ratings

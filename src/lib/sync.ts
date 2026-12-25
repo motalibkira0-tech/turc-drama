@@ -312,6 +312,93 @@ export async function syncRecentEpisodes(): Promise<SyncSummary> {
   }
 }
 
+// Backfill every season that has no episodes stored yet (all series, all seasons).
+// Safe to run repeatedly: existing episodes are kept, only missing seasons are fetched.
+export async function syncMissingEpisodes(maxSeasons = 1000): Promise<SyncSummary> {
+  const log = await logSyncStart("EPISODES");
+  const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
+
+  try {
+    const seasons = await prisma.season.findMany({
+      where: {
+        episodeCount: { gt: 0 },
+        series: { isHidden: false },
+        episodes: { none: {} },
+      },
+      select: {
+        id: true,
+        seasonNumber: true,
+        series: { select: { id: true, tmdbId: true } },
+      },
+      orderBy: [{ series: { popularity: "desc" } }, { seasonNumber: "desc" }],
+      take: maxSeasons,
+    });
+
+    console.log(`episodes backfill: ${seasons.length} seasons to sync`);
+
+    for (const season of seasons) {
+      summary.scanned++;
+      try {
+        const details = await getSeasonDetailsMultiLang(season.series.tmdbId, season.seasonNumber);
+        const base = details.base;
+        if (!base?.episodes?.length) {
+          summary.skipped++;
+          continue;
+        }
+
+        const rows = base.episodes.map((ep) => {
+          const arEp = details.ar?.episodes?.find((e) => e.episode_number === ep.episode_number);
+          const enEp = details.en?.episodes?.find((e) => e.episode_number === ep.episode_number);
+          const trEp = details.tr?.episodes?.find((e) => e.episode_number === ep.episode_number);
+          return {
+            tmdbId: ep.id,
+            seasonId: season.id,
+            seriesId: season.series.id,
+            seasonNumber: ep.season_number,
+            episodeNumber: ep.episode_number,
+            nameAr: arEp?.name || null,
+            nameEn: enEp?.name || ep.name || null,
+            nameTr: trEp?.name || null,
+            overviewAr: arEp?.overview || null,
+            overviewEn: enEp?.overview || ep.overview || null,
+            overviewTr: trEp?.overview || null,
+            stillPath: ep.still_path ?? null,
+            airDate: toDate(ep.air_date),
+            runtime: ep.runtime ?? null,
+            voteAverage: ep.vote_average || 0,
+            voteCount: ep.vote_count || 0,
+          };
+        });
+
+        const res = await prisma.episode.createMany({ data: rows, skipDuplicates: true });
+        summary.created += res.count;
+        summary.skipped += rows.length - res.count;
+      } catch (err) {
+        summary.errors++;
+        console.error("sync missing episodes error", season.series.tmdbId, season.seasonNumber, err);
+      }
+
+      if (summary.scanned % 25 === 0) {
+        console.log(
+          `episodes backfill progress: ${summary.scanned}/${seasons.length} seasons, created=${summary.created}, errors=${summary.errors}`
+        );
+      }
+    }
+
+    await logSyncEnd(
+      log.id,
+      "SUCCESS",
+      `تم استكمال الحلقات: ${summary.created} حلقة جديدة في ${summary.scanned} موسم`,
+      summary
+    );
+    return summary;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown episodes backfill error";
+    await logSyncEnd(log.id, "FAILED", message, summary);
+    throw err;
+  }
+}
+
 export async function syncRatingsAndPopularity(): Promise<SyncSummary> {
   const log = await logSyncStart("RATINGS");
   const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
