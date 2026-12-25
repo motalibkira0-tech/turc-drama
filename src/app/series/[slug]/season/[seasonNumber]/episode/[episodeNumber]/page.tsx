@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, Clock, ChevronRight, ChevronLeft, PlayCircle } from "lucide-react";
+import { Calendar, Clock, ChevronRight, ChevronLeft, PlayCircle, ExternalLink, Search } from "lucide-react";
 import { getEpisode } from "@/lib/data";
 import { TMDB_IMAGE, SITE_NAME } from "@/lib/constants";
 import { getArabicSeriesTitle, formatDateAr } from "@/lib/utils";
@@ -46,6 +46,12 @@ export default async function EpisodePage({ params }: Props) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const pageUrl = `${siteUrl}/series/${series.slug}/season/${seasonNumber}/episode/${episodeNumber}`;
 
+  // External official-source search (TMDB does not provide episode streaming links).
+  const seriesSearchName = series.nameTr || series.originalName || seriesTitle;
+  const watchQuery = `${seriesSearchName} ${seasonNumber}. Sezon ${episodeNumber}. Bölüm`;
+  const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(watchQuery)}`;
+  const webSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${watchQuery} izle`)}`;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TVEpisode",
@@ -74,7 +80,17 @@ export default async function EpisodePage({ params }: Props) {
         <div>
           <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
             <Image src={image} alt={title} fill priority sizes="(max-width:1024px) 100vw, 60vw" className="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+            <a
+              href={youtubeSearchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="شاهد الحلقة على يوتيوب"
+              className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm font-bold text-white shadow-glow transition hover:bg-brand-red/90"
+            >
+              <PlayCircle className="h-5 w-5" />
+              شاهد الحلقة
+            </a>
           </div>
 
           <div className="mt-6">
@@ -87,10 +103,23 @@ export default async function EpisodePage({ params }: Props) {
               {episode.runtime ? <span className="inline-flex items-center gap-2"><Clock className="h-4 w-4 text-brand-gold" /> {episode.runtime} دقيقة</span> : null}
             </div>
 
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <a href={youtubeSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                <PlayCircle className="h-5 w-5" />
+                شاهد الحلقة
+                <ExternalLink className="h-4 w-4" />
+              </a>
+              <a href={webSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-outline">
+                <Search className="h-4 w-4" />
+                بحث عن المنصات الرسمية
+              </a>
+            </div>
+            <p className="mt-3 text-xs text-zinc-500">يفتح البحث نتائج خارجية على YouTube ومحركات البحث للعثور على الحلقة في القنوات والمنصات الرسمية.</p>
+
             <div className="mt-6 card-surface p-5">
               <h2 className="text-lg font-bold text-white mb-3">ملخص الحلقة</h2>
               <p className="text-zinc-300 leading-8">{overview}</p>
-              <p className="mt-4 text-xs text-zinc-500">* المعلومات تُعرض لأغراض التعريف والمتابعة فقط. تاريخ العرض لا يعني بالضرورة توفر الحلقة للمشاهدة.</p>
+              <p className="mt-4 text-xs text-zinc-500">* المعلومات تُعرض لأغراض التعريف والمتابعة فقط. زر المشاهدة يفتح بحثًا خارجيًا في المصادر الرسمية، والموقع لا يستضيف الحلقة.</p>
             </div>
 
             {episode.trailerKey && (
