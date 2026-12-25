@@ -312,9 +312,9 @@ export async function syncRecentEpisodes(): Promise<SyncSummary> {
   }
 }
 
-// Backfill every season that has no episodes stored yet (all series, all seasons).
-// Safe to run repeatedly: existing episodes are kept, only missing seasons are fetched.
-export async function syncMissingEpisodes(maxSeasons = 1000): Promise<SyncSummary> {
+// Backfill every incomplete season across the full visible catalog.
+// Safe to rerun: unique episode keys plus skipDuplicates preserve existing rows.
+export async function syncMissingEpisodes(maxSeasons = Number.POSITIVE_INFINITY): Promise<SyncSummary> {
   const log = await logSyncStart("EPISODES");
   const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
 
@@ -336,9 +336,12 @@ export async function syncMissingEpisodes(maxSeasons = 1000): Promise<SyncSummar
       },
       orderBy: [{ series: { popularity: "desc" } }, { seasonNumber: "desc" }],
     });
-    const seasons = allSeasons
-      .filter((season) => season._count.episodes < season.episodeCount)
-      .slice(0, Math.max(1, maxSeasons));
+    const incompleteSeasons = allSeasons.filter(
+      (season) => season._count.episodes < season.episodeCount
+    );
+    const seasons = Number.isFinite(maxSeasons) && maxSeasons > 0
+      ? incompleteSeasons.slice(0, Math.floor(maxSeasons))
+      : incompleteSeasons;
 
     console.log(
       `episodes backfill: ${seasons.length} incomplete seasons to sync (of ${allSeasons.length} total)`
