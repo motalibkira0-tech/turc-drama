@@ -219,19 +219,19 @@ export default async function SeriesPage({ params }: Props) {
         {series.cast.length > 0 && (
           <section>
             <SectionHeading title="طاقم التمثيل" />
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               {series.cast.map((c) => (
-                <div key={c.id} className="card-surface overflow-hidden">
-                  <div className="relative aspect-[2/3] bg-zinc-900">
+                <div key={c.id} className="card-surface flex min-w-0 items-center gap-3 overflow-hidden rounded-xl p-2.5">
+                  <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-900">
                     {c.profilePath ? (
-                      <Image src={`${TMDB_IMAGE.profile}${c.profilePath}`} alt={c.name} fill sizes="(max-width:768px) 40vw, 180px" className="object-cover" />
+                      <Image src={`${TMDB_IMAGE.profile}${c.profilePath}`} alt={c.name} fill sizes="64px" className="object-cover object-top" />
                     ) : (
-                      <div className="absolute inset-0 flex items-center justify-center text-zinc-600 text-sm">لا توجد صورة</div>
+                      <div className="absolute inset-0 flex items-center justify-center px-1 text-center text-[10px] text-zinc-600">لا توجد صورة</div>
                     )}
                   </div>
-                  <div className="p-3">
-                    <p className="font-bold text-sm text-white line-clamp-1">{c.name}</p>
-                    {c.character && <p className="text-xs text-zinc-400 line-clamp-2 mt-1">{c.character}</p>}
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 text-sm font-bold leading-5 text-white">{c.name}</p>
+                    {c.character && <p className="mt-1 line-clamp-2 text-xs leading-4 text-zinc-400">{c.character}</p>}
                   </div>
                 </div>
               ))}
