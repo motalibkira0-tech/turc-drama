@@ -220,7 +220,12 @@ export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummar
       }
     }
 
-    await logSyncEnd(log.id, "SUCCESS", `تمت مزامنة المسلسلات: ${summary.created} جديد، ${summary.updated} تحديث`, summary);
+    await logSyncEnd(
+      log.id,
+      summary.errors > 0 ? "FAILED" : "SUCCESS",
+      `تمت مزامنة المسلسلات: ${summary.created} جديد، ${summary.updated} تحديث، ${summary.errors} أخطاء`,
+      summary
+    );
     return summary;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown sync error";
@@ -333,7 +338,12 @@ export async function syncRecentEpisodes(): Promise<SyncSummary> {
       }
     }
 
-    await logSyncEnd(log.id, "SUCCESS", `تم تحديث الحلقات: ${summary.created} جديدة، ${summary.updated} محدثة`, summary);
+    await logSyncEnd(
+      log.id,
+      summary.errors > 0 ? "FAILED" : "SUCCESS",
+      `تم تحديث الحلقات: ${summary.created} جديدة، ${summary.updated} محدثة، ${summary.errors} أخطاء`,
+      summary
+    );
     return summary;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown episodes sync error";
@@ -497,7 +507,12 @@ export async function syncRatingsAndPopularity(): Promise<SyncSummary> {
         console.error("ratings sync error", s.tmdbId, err);
       }
     }
-    await logSyncEnd(log.id, "SUCCESS", `تم تحديث التقييمات والشعبية لـ ${summary.updated} مسلسل`, summary);
+    await logSyncEnd(
+      log.id,
+      summary.errors > 0 ? "FAILED" : "SUCCESS",
+      `تم تحديث التقييمات والشعبية لـ ${summary.updated} مسلسل، مع ${summary.errors} أخطاء`,
+      summary
+    );
     return summary;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown ratings sync error";
