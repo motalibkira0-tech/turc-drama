@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "الحلقة غير موجودة" };
   const seriesTitle = getArabicSeriesTitle(data.series);
   const title = `${seriesTitle} - الموسم ${seasonNumber} الحلقة ${episodeNumber}`;
-  const description = (data.episode.overviewAr || data.episode.overviewEn || `تفاصيل الحلقة ${episodeNumber} من الموسم ${seasonNumber} لمسلسل ${seriesTitle}.`).slice(0, 160);
+  const description = (data.episode.overviewAr || `تفاصيل الحلقة ${episodeNumber} من الموسم ${seasonNumber} لمسلسل ${seriesTitle}.`).slice(0, 160);
   const image = data.episode.stillPath ? `${TMDB_IMAGE.still}${data.episode.stillPath}` : data.series.backdropPath ? `${TMDB_IMAGE.backdrop}${data.series.backdropPath}` : undefined;
   return {
     title,
@@ -42,7 +42,7 @@ export default async function EpisodePage({ params }: Props) {
   const { series, episode, prev, next } = data;
   const seriesTitle = getArabicSeriesTitle(series);
   const title = episode.nameAr || episode.nameEn || episode.nameTr || `الحلقة ${episodeNumber}`;
-  const overview = episode.overviewAr || episode.overviewEn || episode.overviewTr || "لا يتوفر ملخص لهذه الحلقة حاليًا. قد تتم إضافته لاحقًا عند توفره من المصدر.";
+  const overview = episode.overviewAr?.trim() || null;
   const image = episode.stillPath ? `${TMDB_IMAGE.still}${episode.stillPath}` : series.backdropPath ? `${TMDB_IMAGE.backdrop}${series.backdropPath}` : "/images/placeholder-backdrop.svg";
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const pageUrl = `${siteUrl}/series/${series.slug}/season/${seasonNumber}/episode/${episodeNumber}`;
@@ -167,8 +167,12 @@ export default async function EpisodePage({ params }: Props) {
             )}
 
             <div className="mt-6 card-surface p-5">
-              <h2 className="text-lg font-bold text-white mb-3">ملخص الحلقة</h2>
-              <p className="text-zinc-300 leading-8">{overview}</p>
+              <h2 className="text-lg font-bold text-white mb-3">ملخص الحلقة بالعربية</h2>
+              {overview ? (
+                <p dir="rtl" lang="ar" className="text-zinc-300 leading-8">{overview}</p>
+              ) : (
+                <p dir="rtl" lang="ar" className="text-sm text-zinc-400 leading-8">لا يتوفر ملخص عربي لهذه الحلقة من المصدر حاليًا. سنعرضه هنا عند توفره، ولن نستبدله بملخص بلغة أخرى.</p>
+              )}
               <p className="mt-4 text-xs text-zinc-500">* المعلومات تُعرض لأغراض التعريف والمتابعة فقط. عند توفر رابط فيديو من مصدر رسمي مضاف من إدارة الموقع سيظهر المشغل داخل الصفحة، وإلا ستظهر رسالة بعدم توفر رابط التشغيل.</p>
             </div>
 
