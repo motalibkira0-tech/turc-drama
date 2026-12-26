@@ -129,13 +129,24 @@ export default async function SeriesPage({ params }: Props) {
                   </Link>
                 )}
                 <FavoriteButton slug={series.slug} />
-                {series.trailerKey && (
-                  <a href={`https://www.youtube.com/watch?v=${series.trailerKey}`} target="_blank" rel="noopener noreferrer" className="btn-primary">
-                    <PlayCircle className="h-5 w-5" />
-                    شاهد الإعلان
-                  </a>
-                )}
               </div>
+
+              {series.trailerKey && (
+                <div className="mt-6 max-w-2xl">
+                  <h2 className="mb-3 text-sm font-bold text-white">إعلان المسلسل</h2>
+                  <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(series.trailerKey)}`}
+                      title={`إعلان ${title}`}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      loading="lazy"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="mt-6">
                 <p className="text-sm text-zinc-400 mb-2">مشاركة المسلسل:</p>
