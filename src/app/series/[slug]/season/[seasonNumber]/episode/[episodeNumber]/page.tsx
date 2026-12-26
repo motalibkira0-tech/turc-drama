@@ -108,6 +108,26 @@ export default async function EpisodePage({ params }: Props) {
             )}
           </div>
 
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            {prev ? (
+              <Link href={`/series/${series.slug}/season/${prev.seasonNumber}/episode/${prev.episodeNumber}`} className="btn-outline !py-2">
+                <ChevronRight className="h-4 w-4" />
+                الحلقة السابقة
+              </Link>
+            ) : <span className="text-xs text-zinc-500">بداية المسلسل</span>}
+            <Link href={`/series/${series.slug}`} className="text-sm font-semibold text-brand-gold transition hover:text-white">
+              جميع المواسم والحلقات
+            </Link>
+            {next ? (
+              <Link href={`/series/${series.slug}/season/${next.seasonNumber}/episode/${next.episodeNumber}`} className="btn-primary !py-2">
+                الحلقة التالية
+                <ChevronLeft className="h-4 w-4" />
+              </Link>
+            ) : <span className="text-xs text-zinc-500">نهاية الحلقات المتاحة</span>}
+          </div>
+
           <div className="mt-6">
             <p className="text-brand-gold font-semibold mb-2">{seriesTitle}</p>
             <h1 className="text-2xl md:text-4xl font-extrabold text-white">الموسم {seasonNumber} • الحلقة {episodeNumber}</h1>
@@ -165,28 +185,15 @@ export default async function EpisodePage({ params }: Props) {
             </div>
 
             {episode.trailerKey && (
-              <div className="mt-6">
-                <h2 className="text-lg font-bold text-white mb-3 flex items-center gap-2"><PlayCircle className="h-5 w-5 text-brand-gold" /> إعلان / مقطع</h2>
-                <div className="aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
-                  <iframe src={`https://www.youtube.com/embed/${episode.trailerKey}`} title={title} className="h-full w-full" allowFullScreen loading="lazy" />
-                </div>
+              <div className="mt-5">
+                <a href={`https://www.youtube.com/watch?v=${episode.trailerKey}`} target="_blank" rel="noopener noreferrer" className="btn-outline !py-2 text-xs">
+                  <PlayCircle className="h-4 w-4" />
+                  مشاهدة إعلان الحلقة
+                  <ExternalLink className="h-4 w-4" />
+                </a>
               </div>
             )}
 
-            <div className="mt-8 flex items-center justify-between gap-3">
-              {prev ? (
-                <Link href={`/series/${series.slug}/season/${prev.seasonNumber}/episode/${prev.episodeNumber}`} className="btn-outline">
-                  <ChevronRight className="h-4 w-4" />
-                  الحلقة السابقة
-                </Link>
-              ) : <span />}
-              {next ? (
-                <Link href={`/series/${series.slug}/season/${next.seasonNumber}/episode/${next.episodeNumber}`} className="btn-primary">
-                  الحلقة التالية
-                  <ChevronLeft className="h-4 w-4" />
-                </Link>
-              ) : <span />}
-            </div>
           </div>
         </div>
 
