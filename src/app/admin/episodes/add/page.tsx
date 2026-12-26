@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 type SeriesOption = { id: number; nameAr: string | null; nameTr: string | null; originalName: string | null };
@@ -10,6 +10,7 @@ export default function AddEpisodesPage() {
   const [seriesId, setSeriesId] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [searching, setSearching] = useState(false);
   const [seasonNumber, setSeasonNumber] = useState("1");
   const [fromEpisode, setFromEpisode] = useState("1");
   const [toEpisode, setToEpisode] = useState("1");
@@ -17,26 +18,32 @@ export default function AddEpisodesPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  async function loadSeries(query = "") {
+    setSearching(true);
+    setError("");
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      const response = await fetch(`/api/admin/series?${params.toString()}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "تعذر البحث عن المسلسلات.");
+      setSeries(data.items || []);
+      setAppliedSearch(query);
+      setSeriesId("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر تحميل قائمة المسلسلات.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
   useEffect(() => {
-    fetch("/api/admin/series", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data) => setSeries(data.items || []))
-      .catch(() => setError("تعذر تحميل قائمة المسلسلات."));
+    void loadSeries();
   }, []);
 
-  const filteredSeries = useMemo(() => {
-    const query = appliedSearch.trim().toLocaleLowerCase();
-    if (!query) return series;
-    return series.filter((item) =>
-      [item.nameAr, item.nameTr, item.originalName, String(item.id)]
-        .some((name) => name?.toLocaleLowerCase().includes(query))
-    );
-  }, [series, appliedSearch]);
-
-  function searchSeries(e: React.FormEvent) {
+  async function searchSeries(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedSearch(searchTerm);
-    setSeriesId("");
+    await loadSeries(searchTerm);
   }
 
   async function submit(e: React.FormEvent) {
@@ -84,19 +91,19 @@ export default function AddEpisodesPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="اكتب اسم المسلسل بالعربية أو التركية..."
             />
-            <button className="btn-primary shrink-0" type="button" onClick={() => { setAppliedSearch(searchTerm); setSeriesId(""); }}>
-              بحث
+            <button className="btn-primary shrink-0" type="button" disabled={searching} onClick={() => void loadSeries(searchTerm)}>
+              {searching ? "جارٍ البحث..." : "بحث"}
             </button>
           </div>
-          <p className="mt-2 text-xs text-zinc-400">النتائج: {filteredSeries.length} من {series.length} مسلسلًا</p>
+          <p className="mt-2 text-xs text-zinc-400">{appliedSearch ? `نتائج البحث عن «${appliedSearch}»: ${series.length}` : `المسلسلات المعروضة: ${series.length} (يمكنك البحث في كامل القائمة)`}</p>
         </div>
         <div>
           <label className="label" htmlFor="series">اختر المسلسل</label>
           <select id="series" className="input" value={seriesId} onChange={(e) => setSeriesId(e.target.value)} required>
             <option value="">اختر مسلسلًا من نتائج البحث</option>
-            {filteredSeries.map((item) => <option key={item.id} value={item.id}>{item.nameAr || item.nameTr || item.originalName || `مسلسل #${item.id}`}{item.nameAr && item.nameTr ? ` — ${item.nameTr}` : ""}</option>)}
+            {series.map((item) => <option key={item.id} value={item.id}>{item.nameAr || item.nameTr || item.originalName || `مسلسل #${item.id}`}{item.nameAr && item.nameTr ? ` — ${item.nameTr}` : ""}</option>)}
           </select>
-          {appliedSearch && filteredSeries.length === 0 && <p className="mt-2 text-sm text-amber-300">لم نعثر على مسلسل بهذا الاسم. جرّب اسماً آخر.</p>}
+          {appliedSearch && series.length === 0 && <p className="mt-2 text-sm text-amber-300">لم نعثر على مسلسل بهذا الاسم. جرّب اسماً آخر.</p>}
         </div>
         <div>
           <label className="label" htmlFor="season">رقم الموسم (0 للحلقات الخاصة)</label>
