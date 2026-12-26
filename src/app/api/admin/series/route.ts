@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     take: 50,
     select: {
       id: true, slug: true, tmdbId: true, nameAr: true, nameTr: true, originalName: true,
-      status: true, voteAverage: true, popularity: true, isFeatured: true, isPinned: true, isHidden: true, lastSyncedAt: true,
+      status: true, voteAverage: true, popularity: true, isFeatured: true, isPinned: true, isHidden: true, isManualLock: true, lastSyncedAt: true,
     },
   });
   return NextResponse.json({ items });

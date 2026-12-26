@@ -312,41 +312,52 @@ export async function syncRecentEpisodes(): Promise<SyncSummary> {
   }
 }
 
-// Backfill every season that has no episodes stored yet (all series, all seasons).
-// Safe to run repeatedly: existing episodes are kept, only missing seasons are fetched.
-export async function syncMissingEpisodes(maxSeasons = 1000): Promise<SyncSummary> {
+// Backfill every incomplete season across the full visible catalog.
+// Safe to rerun: unique episode keys plus skipDuplicates preserve existing rows.
+export async function syncMissingEpisodes(maxSeasons = Number.POSITIVE_INFINITY): Promise<SyncSummary> {
   const log = await logSyncStart("EPISODES");
   const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
 
   try {
-    const seasons = await prisma.season.findMany({
+    // Check every visible season against TMDB's actual episode-number list.
+    // Counts alone cannot reliably identify gaps or special numbering.
+    const allSeasons = await prisma.season.findMany({
       where: {
         episodeCount: { gt: 0 },
         series: { isHidden: false },
-        episodes: { none: {} },
       },
       select: {
         id: true,
         seasonNumber: true,
         series: { select: { id: true, tmdbId: true } },
+        episodes: { select: { episodeNumber: true } },
       },
       orderBy: [{ series: { popularity: "desc" } }, { seasonNumber: "desc" }],
-      take: maxSeasons,
     });
+    const seasons = Number.isFinite(maxSeasons) && maxSeasons > 0
+      ? allSeasons.slice(0, Math.floor(maxSeasons))
+      : allSeasons;
 
-    console.log(`episodes backfill: ${seasons.length} seasons to sync`);
+    console.log(`episodes backfill: checking ${seasons.length} seasons against TMDB`);
 
     for (const season of seasons) {
       summary.scanned++;
       try {
         const details = await getSeasonDetailsMultiLang(season.series.tmdbId, season.seasonNumber);
-        const base = details.base;
-        if (!base?.episodes?.length) {
+        const baseEpisodes = details.base?.episodes;
+        if (!baseEpisodes?.length) {
           summary.skipped++;
           continue;
         }
 
-        const rows = base.episodes.map((ep) => {
+        const storedNumbers = new Set(season.episodes.map((episode) => episode.episodeNumber));
+        const missingEpisodes = baseEpisodes.filter((episode) => !storedNumbers.has(episode.episode_number));
+        if (missingEpisodes.length === 0) {
+          summary.skipped++;
+          continue;
+        }
+
+        const rows = missingEpisodes.map((ep) => {
           const arEp = details.ar?.episodes?.find((e) => e.episode_number === ep.episode_number);
           const enEp = details.en?.episodes?.find((e) => e.episode_number === ep.episode_number);
           const trEp = details.tr?.episodes?.find((e) => e.episode_number === ep.episode_number);
@@ -387,8 +398,8 @@ export async function syncMissingEpisodes(maxSeasons = 1000): Promise<SyncSummar
 
     await logSyncEnd(
       log.id,
-      "SUCCESS",
-      `تم استكمال الحلقات: ${summary.created} حلقة جديدة في ${summary.scanned} موسم`,
+      summary.errors > 0 ? "FAILED" : "SUCCESS",
+      `تم فحص ${summary.scanned} موسم وإضافة ${summary.created} حلقة ناقصة، مع ${summary.errors} أخطاء`,
       summary
     );
     return summary;

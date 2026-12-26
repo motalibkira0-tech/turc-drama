@@ -8,6 +8,7 @@ function LoginForm() {
   const router = useRouter();
   const sp = useSearchParams();
   const next = sp.get("next") || "/admin";
+  const configurationMissing = sp.get("configuration") === "missing";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -44,6 +45,7 @@ function LoginForm() {
           <p className="text-brand-gold font-semibold">دراما تركية | Turc Drama</p>
           <h1 className="text-2xl font-extrabold text-white mt-2">دخول لوحة الإدارة</h1>
           <p className="text-sm text-zinc-400 mt-2">سجّل الدخول لإدارة الموقع والمحتوى والتحديثات.</p>
+          {configurationMissing && <div role="alert" className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">إعداد الحماية غير مكتمل. أضف AUTH_SECRET في متغيرات Netlify ثم أعد نشر الموقع.</div>}
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">
