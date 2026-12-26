@@ -59,9 +59,9 @@ export async function getHomeData() {
     }),
     prisma.episode.findMany({
       where: { airDate: { lte: now } },
-      orderBy: [{ createdAt: "desc" }, { airDate: "desc" }],
-      take: 12,
-      include: { season: { include: { series: { select: { slug: true, nameAr: true, nameTr: true, originalName: true, posterPath: true, isHidden: true } } } } },
+      orderBy: [{ airDate: "desc" }, { createdAt: "desc" }],
+      take: 100,
+      include: { season: { include: { series: { select: { id: true, slug: true, nameAr: true, nameTr: true, originalName: true, posterPath: true, isHidden: true } } } } },
     }),
     prisma.series.findMany({
       where: {
@@ -79,7 +79,14 @@ export async function getHomeData() {
     prisma.syncLog.findFirst({ where: { status: "SUCCESS" }, orderBy: { finishedAt: "desc" } }),
   ]);
 
-  const visibleLatestEpisodes = latestEpisodes.filter((e) => e.season?.series && !e.season.series.isHidden);
+  // Show only the newest available episode for each series to keep this section diverse.
+  const seenLatestSeries = new Set<number>();
+  const visibleLatestEpisodes = latestEpisodes.filter((e) => {
+    const series = e.season?.series;
+    if (!series || series.isHidden || seenLatestSeries.has(series.id)) return false;
+    seenLatestSeries.add(series.id);
+    return true;
+  }).slice(0, 12);
 
   return {
     featured,
