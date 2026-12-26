@@ -1,8 +1,8 @@
-export const SITE_NAME = "دراما تركية";
-export const SITE_NAME_EN = "Turc Drama";
-export const SITE_TAGLINE = "دليلك الأول للمسلسلات التركية";
+export const SITE_NAME = "DramaCom";
+export const SITE_NAME_EN = "DramaCom";
+export const SITE_TAGLINE = "عالم الدراما بين يديك";
 export const SITE_DESCRIPTION =
-  "موقع دراما تركية | Turc Drama عربي متخصص في المسلسلات التركية: أخبار، مواعيد عرض، حلقات، ممثلون، تقييمات، وتحليلات محدثة تلقائياً.";
+  "DramaCom منصة عربية لاكتشاف ومتابعة المسلسلات والدراما من مختلف أنحاء العالم، مع معلومات الحلقات والمواسم والممثلين والملخصات وآخر الأخبار.";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
 export const TMDB_BASE_URL = "https://api.themoviedb.org/3";
