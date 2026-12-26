@@ -4,7 +4,7 @@ import { jwtVerify } from "jose";
 
 const COOKIE_NAME = "td_admin_session";
 
-function getSecret() {
+function getSecret(): Uint8Array | null {
   const secret = process.env.AUTH_SECRET;
   if (!secret || secret.length < 16) return null;
   return new TextEncoder().encode(secret);
@@ -12,12 +12,15 @@ function getSecret() {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const secret = getSecret();
 
-  // Protect admin pages (except login)
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    const secret = getSecret();
-  if (!secret) return NextResponse.json({ error: "Admin authentication is not configured." }, { status: 503 });
-  const token = request.cookies.get(COOKIE_NAME)?.value;
+    if (!secret) {
+      const url = new URL("/admin/login", request.url);
+      url.searchParams.set("configuration", "missing");
+      return NextResponse.redirect(url);
+    }
+    const token = request.cookies.get(COOKIE_NAME)?.value;
     if (!token) {
       const url = new URL("/admin/login", request.url);
       url.searchParams.set("next", pathname);
@@ -33,14 +36,14 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Protect admin API routes (except login)
   if (pathname.startsWith("/api/admin") && !pathname.startsWith("/api/admin/login")) {
-    const token = request.cookies.get(COOKIE_NAME)?.value;
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!secret) {
+      return NextResponse.json({ error: "Admin authentication is not configured." }, { status: 503 });
     }
+    const token = request.cookies.get(COOKIE_NAME)?.value;
+    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     try {
-      await jwtVerify(token, getSecret());
+      await jwtVerify(token, secret);
       return NextResponse.next();
     } catch {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
