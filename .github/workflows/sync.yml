@@ -50,7 +50,7 @@ jobs:
       - name: Sync recent episodes
         run: npm run sync:episodes
 
-      - name: Backfill all missing episodes
+      - name: Backfill missing episodes in rotating batches
         run: npm run sync:episodes:all
 
       - name: Sync ratings and popularity
