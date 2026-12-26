@@ -17,7 +17,23 @@ export default async function HomePage() {
     <div>
       <HeroSlider items={data.featured} />
 
-      {data.latestEpisodes.slice(0, 8).map((ep: any) => (
+      {data.latestEpisodes.length > 0 && (
+        <section className="py-10 md:py-14 bg-white/[0.02] border-y border-white/5">
+          <div className="container-shell">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="h-8 w-1.5 rounded-full bg-brand-gold" />
+                  <h2 className="section-title">أحدث الحلقات</h2>
+                </div>
+                <p className="section-subtitle mr-5">أحدث الحلقات التي أضيفت إلى الموقع</p>
+              </div>
+              <Link href="/schedule" className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-brand-gold hover:text-brand-goldLight transition">
+                جدول العرض <ArrowLeft className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+              {data.latestEpisodes.slice(0, 8).map((ep: any) => (
                 <EpisodeCard key={ep.id} episode={ep} />
               ))}
             </div>
