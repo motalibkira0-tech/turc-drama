@@ -42,7 +42,7 @@ export default async function EpisodePage({ params }: Props) {
   const { series, episode, prev, next } = data;
   const seriesTitle = getArabicSeriesTitle(series);
   const title = episode.nameAr || episode.nameEn || episode.nameTr || `الحلقة ${episodeNumber}`;
-  const overview = episode.overviewAr || episode.overviewEn || episode.overviewTr || "لا يتوفر ملخص لهذه الحلقة حاليًا. قد تتم إضافته لاحقًا عند توفره من المصدر.";
+  const overview = episode.overviewAr?.trim() || null;
   const image = episode.stillPath ? `${TMDB_IMAGE.still}${episode.stillPath}` : series.backdropPath ? `${TMDB_IMAGE.backdrop}${series.backdropPath}` : "/images/placeholder-backdrop.svg";
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const pageUrl = `${siteUrl}/series/${series.slug}/season/${seasonNumber}/episode/${episodeNumber}`;
