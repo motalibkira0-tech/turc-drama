@@ -133,6 +133,66 @@ export default async function SeriesPage({ params }: Props) {
         </div>
       </section>
 
+      {/* Seasons & Episodes directly below the series overview */}
+      {series.seasons.length > 0 && (
+        <section className="container-shell py-8 md:py-10">
+          {/* Seasons & Episodes */}
+          {series.seasons.length > 0 && (
+            <section>
+              <SectionHeading title="المواسم والحلقات" />
+              <div className="mt-4 space-y-4">
+                {series.seasons.filter(s => s.seasonNumber >= 0).map((season) => (
+                  <details key={season.id} className="group card-surface overflow-hidden" open={season.seasonNumber === series.seasons[series.seasons.length - 1]?.seasonNumber}>
+                    <summary className="cursor-pointer list-none px-5 py-4 flex items-center justify-between gap-4 hover:bg-white/[0.02]">
+                      <div>
+                        <h3 className="font-bold text-white">{season.name || `الموسم ${season.seasonNumber}`}</h3>
+                        <p className="text-xs text-zinc-400 mt-1">{season.episodeCount || season.episodes.length} حلقة {season.airDate ? `• ${getYear(season.airDate)}` : ""}</p>
+                      </div>
+                      <ChevronLeft className="h-5 w-5 text-zinc-400 transition group-open:-rotate-90" />
+                    </summary>
+                    <div className="border-t border-white/10 px-4 py-3">
+                      {season.episodes.length > 0 ? (
+                        <div className="divide-y divide-white/5">
+                          {season.episodes.map((ep) => (
+                            <Link
+                              key={ep.id}
+                              href={`/series/${series.slug}/season/${ep.seasonNumber}/episode/${ep.episodeNumber}`}
+                              className="flex items-center gap-4 py-3 px-2 rounded-lg hover:bg-white/[0.03] transition"
+                            >
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-red/15 text-brand-red font-bold text-sm">
+                                {ep.episodeNumber}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-semibold text-white line-clamp-1">
+                                  {ep.nameAr || ep.nameEn || `الحلقة ${ep.episodeNumber}`}
+                                </p>
+                                <p className="text-xs text-zinc-500 mt-0.5">
+                                  {ep.airDate ? formatDateAr(ep.airDate) : "تاريخ غير متوفر"}
+                                  {ep.runtime ? ` • ${ep.runtime} دقيقة` : ""}
+                                </p>
+                              </div>
+                              {ep.videoUrl ? (
+                                <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                  <PlayCircle className="h-3 w-3" /> مشاهدة
+                                </span>
+                              ) : null}
+                              <ChevronLeft className="h-4 w-4 text-zinc-600 shrink-0" />
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-zinc-400 py-3 px-2">لا توجد تفاصيل حلقات محفوظة لهذا الموسم بعد. ستظهر بعد المزامنة القادمة.</p>
+                      )}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
+
+        </section>
+      )}
+
       {/* Info grid */}
       <section className="py-8 border-b border-white/5 bg-white/[0.02]">
         <div className="container-shell grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -157,23 +217,6 @@ export default async function SeriesPage({ params }: Props) {
           </div>
         )}
 
-        {/* Trailer */}
-        {series.trailerKey && (
-          <section>
-            <SectionHeading title="الإعلان الرسمي" />
-            <div className="mt-4 aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
-              <iframe
-                src={`https://www.youtube.com/embed/${series.trailerKey}`}
-                title={`إعلان ${title}`}
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                loading="lazy"
-              />
-            </div>
-          </section>
-        )}
-
         {/* Cast */}
         {series.cast.length > 0 && (
           <section>
@@ -193,60 +236,6 @@ export default async function SeriesPage({ params }: Props) {
                     {c.character && <p className="text-xs text-zinc-400 line-clamp-2 mt-1">{c.character}</p>}
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Seasons & Episodes */}
-        {series.seasons.length > 0 && (
-          <section>
-            <SectionHeading title="المواسم والحلقات" />
-            <div className="mt-4 space-y-4">
-              {series.seasons.filter(s => s.seasonNumber >= 0).map((season) => (
-                <details key={season.id} className="group card-surface overflow-hidden" open={season.seasonNumber === series.seasons[series.seasons.length - 1]?.seasonNumber}>
-                  <summary className="cursor-pointer list-none px-5 py-4 flex items-center justify-between gap-4 hover:bg-white/[0.02]">
-                    <div>
-                      <h3 className="font-bold text-white">{season.name || `الموسم ${season.seasonNumber}`}</h3>
-                      <p className="text-xs text-zinc-400 mt-1">{season.episodeCount || season.episodes.length} حلقة {season.airDate ? `• ${getYear(season.airDate)}` : ""}</p>
-                    </div>
-                    <ChevronLeft className="h-5 w-5 text-zinc-400 transition group-open:-rotate-90" />
-                  </summary>
-                  <div className="border-t border-white/10 px-4 py-3">
-                    {season.episodes.length > 0 ? (
-                      <div className="divide-y divide-white/5">
-                        {season.episodes.map((ep) => (
-                          <Link
-                            key={ep.id}
-                            href={`/series/${series.slug}/season/${ep.seasonNumber}/episode/${ep.episodeNumber}`}
-                            className="flex items-center gap-4 py-3 px-2 rounded-lg hover:bg-white/[0.03] transition"
-                          >
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-red/15 text-brand-red font-bold text-sm">
-                              {ep.episodeNumber}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-semibold text-white line-clamp-1">
-                                {ep.nameAr || ep.nameEn || `الحلقة ${ep.episodeNumber}`}
-                              </p>
-                              <p className="text-xs text-zinc-500 mt-0.5">
-                                {ep.airDate ? formatDateAr(ep.airDate) : "تاريخ غير متوفر"}
-                                {ep.runtime ? ` • ${ep.runtime} دقيقة` : ""}
-                              </p>
-                            </div>
-                            {ep.videoUrl ? (
-                              <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                                <PlayCircle className="h-3 w-3" /> مشاهدة
-                              </span>
-                            ) : null}
-                            <ChevronLeft className="h-4 w-4 text-zinc-600 shrink-0" />
-                          </Link>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-zinc-400 py-3 px-2">لا توجد تفاصيل حلقات محفوظة لهذا الموسم بعد. ستظهر بعد المزامنة القادمة.</p>
-                    )}
-                  </div>
-                </details>
               ))}
             </div>
           </section>
