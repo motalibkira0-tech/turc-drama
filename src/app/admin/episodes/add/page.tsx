@@ -109,7 +109,7 @@ export default function AddEpisodesPage() {
     setMessage("");
     setError("");
     const season = Number(seasonNumber);
-    if (!seriesId || !Number.isInteger(season) || season < 0 || season > 100 || !validRange) {
+    if (!seriesId || !existing || !Number.isInteger(season) || season < 0 || season > 100 || !validRange) {
       setError("اختر مسلسلًا وأدخل موسمًا ونطاق حلقات صحيحًا (حتى 200 حلقة في المرة).");
       setBusy(false);
       return;
@@ -224,7 +224,7 @@ export default function AddEpisodesPage() {
           </div>
         )}
 
-        <button className="btn-primary" type="submit" disabled={busy || loadingExisting || (Boolean(seriesId) && missingNumbers.length === 0)}>
+        <button className="btn-primary" type="submit" disabled={busy || loadingExisting || (Boolean(seriesId) && (!existing || missingNumbers.length === 0))}>
           {busy ? "جارٍ الحفظ..." : `إضافة ${missingNumbers.length} حلقة ناقصة`}
         </button>
         {message && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{message}</p>}
