@@ -456,7 +456,13 @@ export async function syncMissingEpisodes(maxSeasons = 40): Promise<SyncSummary>
       log.id,
       summary.errors > 0 ? "FAILED" : "SUCCESS",
       `تم فحص ${summary.scanned} موسم في هذه الدفعة وإضافة ${summary.created} حلقة ناقصة من أصل ${allSeasons.length} موسم، مع ${summary.errors} أخطاء`,
-      { ...summary, cursor, totalSeasons: allSeasons.length, batchSize }
+      {
+        ...summary,
+        cursor,
+        nextCursor: allSeasons.length > 0 ? (cursor + summary.scanned) % allSeasons.length : 0,
+        totalSeasons: allSeasons.length,
+        batchSize,
+      }
     );
     return summary;
   } catch (err) {
