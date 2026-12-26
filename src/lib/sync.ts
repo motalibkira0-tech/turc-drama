@@ -168,9 +168,31 @@ export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummar
       { label: "airing_tr", params: { sort_by: "popularity.desc", with_original_language: "tr", with_origin_country: "TR", "first_air_date.gte": "2015-01-01" } },
     ];
 
+    // Persist an independent page cursor for each discovery query. This lets
+    // daily runs gradually traverse the full TMDB result set instead of
+    // repeatedly importing only the first few (most popular) pages.
+    const pagesPerQuery = Number.isFinite(maxPages) && maxPages > 0
+      ? Math.max(1, Math.floor(maxPages))
+      : 5;
+
     for (const q of queries) {
-      for (let page = 1; page <= maxPages; page++) {
-        const res = await discoverTurkishSeries({ page, ...q.params });
+      const cursorKey = `tmdb_catalog_cursor_${q.label}`;
+      const savedCursor = await prisma.siteSetting.findUnique({
+        where: { key: cursorKey },
+        select: { value: true },
+      });
+      let page = Math.max(1, Math.floor(Number(savedCursor?.value) || 1));
+
+      for (let pageCount = 0; pageCount < pagesPerQuery; pageCount++) {
+        let res = await discoverTurkishSeries({ page, ...q.params });
+        // TMDB currently supports at most 500 discover pages. If the result
+        // set shrinks below our saved cursor, safely restart this query at 1.
+        const totalPages = Math.max(1, Math.min(500, res.total_pages || 1));
+        if (page > totalPages) {
+          page = 1;
+          res = await discoverTurkishSeries({ page, ...q.params });
+        }
+
         for (const item of res.results || []) {
           if (!isTurkishSeries(item)) continue;
           if (seen.has(item.id)) continue;
@@ -186,7 +208,15 @@ export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummar
             console.error("sync series item error", item.id, err);
           }
         }
-        if (page >= (res.total_pages || 1)) break;
+
+        // Advance only after this page has been fetched and processed.
+        const nextPage = page >= totalPages ? 1 : page + 1;
+        await prisma.siteSetting.upsert({
+          where: { key: cursorKey },
+          create: { key: cursorKey, value: String(nextPage) },
+          update: { value: String(nextPage) },
+        });
+        page = nextPage;
       }
     }
 
