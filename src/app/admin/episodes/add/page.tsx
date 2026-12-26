@@ -98,8 +98,7 @@ export default function AddEpisodesPage() {
     : [];
   const episodesWithVideo = currentSeasonEpisodes.filter((episode) => Boolean(episode.videoUrl)).length;
 
-  async function searchSeries(e: React.FormEvent) {
-    e.preventDefault();
+  async function searchSeries() {
     await loadSeries(searchTerm);
   }
 
@@ -153,7 +152,7 @@ export default function AddEpisodesPage() {
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void loadSeries(searchTerm); } }}
               placeholder="اكتب اسم المسلسل بالعربية أو التركية..."
             />
-            <button className="btn-primary w-full min-h-12 text-base" type="button" disabled={searching} onClick={() => void loadSeries(searchTerm)}>
+            <button className="btn-primary w-full min-h-12 text-base" type="button" disabled={searching} onClick={() => void searchSeries()}>
               {searching ? "جارٍ البحث..." : "ابحث عن المسلسل"}
             </button>
           </div>
