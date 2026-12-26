@@ -5,6 +5,7 @@ const nav = [
   { href: "/admin", label: "لوحة التحكم", icon: LayoutDashboard },
   { href: "/admin/series", label: "المسلسلات", icon: Tv },
   { href: "/admin/episodes", label: "مشغل الحلقات", icon: PlayCircle },
+  { href: "/admin/episodes/add", label: "إضافة حلقات يدوياً", icon: PlayCircle },
   { href: "/admin/articles", label: "الأخبار والتحليلات", icon: Newspaper },
   { href: "/admin/sync", label: "المزامنة", icon: RefreshCw },
   { href: "/admin/settings", label: "الإعدادات", icon: Settings },
