@@ -152,31 +152,16 @@ export default async function SeriesPage({ params }: Props) {
                     </summary>
                     <div className="border-t border-white/10 px-4 py-3">
                       {season.episodes.length > 0 ? (
-                        <div className="divide-y divide-white/5">
+                        <div className="flex flex-wrap gap-2" dir="ltr">
                           {season.episodes.map((ep) => (
                             <Link
                               key={ep.id}
                               href={`/series/${series.slug}/season/${ep.seasonNumber}/episode/${ep.episodeNumber}`}
-                              className="flex items-center gap-4 py-3 px-2 rounded-lg hover:bg-white/[0.03] transition"
+                              aria-label={`مشاهدة الحلقة ${ep.episodeNumber}`}
+                              title={ep.nameAr || ep.nameEn || `الحلقة ${ep.episodeNumber}`}
+                              className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-white/10 bg-white/5 px-3 text-sm font-bold text-white transition hover:border-brand-red hover:bg-brand-red hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
                             >
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-red/15 text-brand-red font-bold text-sm">
-                                {ep.episodeNumber}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold text-white line-clamp-1">
-                                  {ep.nameAr || ep.nameEn || `الحلقة ${ep.episodeNumber}`}
-                                </p>
-                                <p className="text-xs text-zinc-500 mt-0.5">
-                                  {ep.airDate ? formatDateAr(ep.airDate) : "تاريخ غير متوفر"}
-                                  {ep.runtime ? ` • ${ep.runtime} دقيقة` : ""}
-                                </p>
-                              </div>
-                              {ep.videoUrl ? (
-                                <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                                  <PlayCircle className="h-3 w-3" /> مشاهدة
-                                </span>
-                              ) : null}
-                              <ChevronLeft className="h-4 w-4 text-zinc-600 shrink-0" />
+                              {ep.episodeNumber}
                             </Link>
                           ))}
                         </div>
