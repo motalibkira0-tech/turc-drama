@@ -193,6 +193,7 @@ export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummar
           res = await discoverTurkishSeries({ page, ...q.params });
         }
 
+        const errorsBeforePage = summary.errors;
         for (const item of res.results || []) {
           if (!isTurkishSeries(item)) continue;
           if (seen.has(item.id)) continue;
@@ -209,7 +210,14 @@ export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummar
           }
         }
 
-        // Advance only after this page has been fetched and processed.
+        // Retry this whole page on the next run if any item failed. Reprocessing
+        // successful items is safe because series and seasons use upserts.
+        if (summary.errors > errorsBeforePage) {
+          console.warn("catalog cursor retained for retry", q.label, page);
+          break;
+        }
+
+        // Advance only after every eligible item on this page was processed.
         const nextPage = page >= totalPages ? 1 : page + 1;
         await prisma.siteSetting.upsert({
           where: { key: cursorKey },
