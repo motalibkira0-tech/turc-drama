@@ -19,11 +19,14 @@ export function AdsterraNativeBanner() {
     script.onerror = () => {
       container.dataset.loaded = "error";
     };
-    container.appendChild(script);
+
+    // Keep the loader next to its target element, matching the supplied Adsterra snippet.
+    container.insertAdjacentElement("afterend", script);
 
     return () => {
-      // Remove the slot when navigating away; the third-party script is not re-run twice in this mount.
+      script.remove();
       container.replaceChildren();
+      delete container.dataset.loaded;
     };
   }, []);
 
