@@ -160,6 +160,7 @@ export default async function SeriesPage({ params }: Props) {
       </section>
 
       <AdsterraNativeBanner />
+      <AdsterraSmartlink />
 
       {/* Seasons & Episodes directly below the series overview */}
       {series.seasons.length > 0 && (
@@ -206,7 +207,6 @@ export default async function SeriesPage({ params }: Props) {
         </section>
       )}
 
-      <AdsterraSmartlink />
 
       {/* Info grid */}
       <section className="py-8 border-b border-white/5 bg-white/[0.02]">
