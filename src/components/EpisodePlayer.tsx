@@ -14,19 +14,30 @@ type Props = {
 function isHlsSource(src: string, format?: string | null) {
   if (format === "hls") return true;
   if (format === "mp4" || format === "youtube") return false;
-  return /\.m3u8(\?|#|$)/i.test(src);
+  return /\\.m3u8(\\?|#|$)/i.test(src);
+}
+
+function isUqloadEmbed(src: string) {
+  try {
+    const url = new URL(src);
+    const isUqloadHost = /(^|\\.)uqload\\.(vc|com|to|net)$/i.test(url.hostname);
+    return url.protocol === "https:" && isUqloadHost && /^\\/embed-[^/]+\\.html$/i.test(url.pathname);
+  } catch {
+    return false;
+  }
 }
 
 export function EpisodePlayer({ src, format, poster, title }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const isYouTube = format === "youtube" || /(?:youtube\.com|youtu\.be)/i.test(src);
+  const isYouTube = format === "youtube" || /(?:youtube\\.com|youtu\\.be)/i.test(src);
   const youtubeId = isYouTube ? extractYouTubeVideoId(src) : null;
+  const isUqload = isUqloadEmbed(src);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !src || isYouTube) return;
+    if (!video || !src || isYouTube || isUqload) return;
 
     let cancelled = false;
     let hlsInstance: Hls | null = null;
@@ -79,7 +90,7 @@ export function EpisodePlayer({ src, format, poster, title }: Props) {
     }
 
     return cleanup;
-  }, [src, format, isYouTube]);
+  }, [src, format, isYouTube, isUqload]);
 
   if (isYouTube) {
     if (!youtubeId) {
@@ -96,6 +107,22 @@ export function EpisodePlayer({ src, format, poster, title }: Props) {
           title={title}
           className="h-full w-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+    );
+  }
+
+  if (isUqload) {
+    return (
+      <div className="h-full w-full bg-black">
+        <iframe
+          src={src}
+          title={title}
+          className="h-full w-full"
+          allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
           loading="lazy"
           referrerPolicy="strict-origin-when-cross-origin"
