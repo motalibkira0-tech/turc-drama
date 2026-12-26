@@ -8,6 +8,7 @@ import { TMDB_IMAGE, SITE_NAME } from "@/lib/constants";
 import { getArabicSeriesTitle, formatDateAr } from "@/lib/utils";
 import { ShareButtons } from "@/components/ShareButtons";
 import { EpisodePlayer } from "@/components/EpisodePlayer";
+import { AdsterraNativeBanner } from "@/components/AdsterraNativeBanner";
 
 export const revalidate = 1800;
 
@@ -215,6 +216,8 @@ export default async function EpisodePage({ params }: Props) {
           </div>
         </aside>
       </div>
+
+      <AdsterraNativeBanner />
     </div>
   );
 }

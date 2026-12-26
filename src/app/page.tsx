@@ -1,5 +1,6 @@
 import { getHomeData, getArticles } from "@/lib/data";
 import { HeroSlider } from "@/components/HeroSlider";
+import { AdsterraNativeBanner } from "@/components/AdsterraNativeBanner";
 import { SeriesSection } from "@/components/SeriesSection";
 import { EpisodeCard } from "@/components/EpisodeCard";
 import Link from "next/link";
@@ -40,6 +41,8 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      <AdsterraNativeBanner />
 
       <div id="latest">
         <SeriesSection

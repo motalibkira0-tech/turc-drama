@@ -10,6 +10,8 @@ import { RatingBadge } from "@/components/RatingBadge";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { ShareButtons } from "@/components/ShareButtons";
 import { SeriesSection } from "@/components/SeriesSection";
+import { AdsterraNativeBanner } from "@/components/AdsterraNativeBanner";
+import { AdsterraSmartlink } from "@/components/AdsterraSmartlink";
 
 export const revalidate = 1800;
 
@@ -157,6 +159,9 @@ export default async function SeriesPage({ params }: Props) {
         </div>
       </section>
 
+      <AdsterraNativeBanner />
+      <AdsterraSmartlink />
+
       {/* Seasons & Episodes directly below the series overview */}
       {series.seasons.length > 0 && (
         <section className="container-shell py-8 md:py-10">
@@ -201,6 +206,7 @@ export default async function SeriesPage({ params }: Props) {
 
         </section>
       )}
+
 
       {/* Info grid */}
       <section className="py-8 border-b border-white/5 bg-white/[0.02]">
