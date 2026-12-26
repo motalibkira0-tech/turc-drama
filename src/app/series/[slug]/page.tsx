@@ -41,6 +41,10 @@ export default async function SeriesPage({ params }: Props) {
   const backdrop = series.backdropPath ? `${TMDB_IMAGE.backdropOriginal}${series.backdropPath}` : (series.posterPath ? `${TMDB_IMAGE.posterLarge}${series.posterPath}` : "/images/placeholder-backdrop.svg");
   const poster = series.posterPath ? `${TMDB_IMAGE.posterLarge}${series.posterPath}` : "/images/placeholder-poster.svg";
   const similar = await getSimilarSeries(series.id, series.genres);
+  const availableEpisodes = series.seasons
+    .filter((season) => season.seasonNumber >= 0)
+    .flatMap((season) => season.episodes);
+  const latestEpisode = availableEpisodes[availableEpisodes.length - 1] || null;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const pageUrl = `${siteUrl}/series/${series.slug}`;
 
@@ -115,6 +119,15 @@ export default async function SeriesPage({ params }: Props) {
               </div>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
+                {latestEpisode && (
+                  <Link
+                    href={`/series/${series.slug}/season/${latestEpisode.seasonNumber}/episode/${latestEpisode.episodeNumber}`}
+                    className="btn-primary"
+                  >
+                    <PlayCircle className="h-5 w-5" />
+                    {latestEpisode.videoUrl ? "شاهد أحدث حلقة" : "أحدث حلقة"}
+                  </Link>
+                )}
                 <FavoriteButton slug={series.slug} />
                 {series.trailerKey && (
                   <a href={`https://www.youtube.com/watch?v=${series.trailerKey}`} target="_blank" rel="noopener noreferrer" className="btn-primary">
