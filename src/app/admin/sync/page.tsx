@@ -4,7 +4,24 @@ import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { RefreshCw, CheckCircle2, XCircle, Clock, ExternalLink } from "lucide-react";
 
-type Log = { id: number; type: string; status: string; message: string | null; createdAt: string; finishedAt: string | null };
+type Log = {
+  id: number;
+  type: string;
+  status: string;
+  message: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+  details?: {
+    scanned?: number;
+    created?: number;
+    updated?: number;
+    errors?: number;
+    cursor?: number;
+    nextCursor?: number;
+    totalSeasons?: number;
+    batchSize?: number;
+  } | null;
+};
 
 const ACTIONS_URL = "https://github.com/motalibkira0-tech/turc-drama/actions/workflows/sync.yml";
 const TYPE_LABELS: Record<string, string> = {
@@ -81,6 +98,25 @@ export default function AdminSyncPage() {
                   <span className="text-[11px] text-zinc-500">{new Date(log.createdAt).toLocaleString("ar-EG")}</span>
                 </div>
                 {log.message && <p className="mt-2 text-xs text-zinc-400 leading-6">{log.message}</p>}
+                {log.details?.totalSeasons !== undefined && (
+                  <div className="mt-2 rounded-lg bg-white/[0.03] px-3 py-2 text-xs text-zinc-400">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span>تقدم فحص المواسم</span>
+                      <span dir="ltr">{log.details.scanned ?? 0} / {log.details.batchSize ?? 0} في الدفعة</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-emerald-400"
+                        style={{
+                          width: `${Math.min(100, Math.round(((log.details.scanned ?? 0) / Math.max(1, log.details.batchSize ?? 1)) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="mt-1.5" dir="ltr">
+                      {log.details.totalSeasons ?? 0} total seasons · next cursor {log.details.nextCursor ?? log.details.cursor ?? 0}
+                    </p>
+                  </div>
+                )}
               </div>
             ))}
           </div>

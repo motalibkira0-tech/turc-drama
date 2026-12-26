@@ -168,9 +168,31 @@ export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummar
       { label: "airing_tr", params: { sort_by: "popularity.desc", with_original_language: "tr", with_origin_country: "TR", "first_air_date.gte": "2015-01-01" } },
     ];
 
+    // Persist an independent page cursor for each discovery query. This lets
+    // daily runs gradually traverse the full TMDB result set instead of
+    // repeatedly importing only the first few (most popular) pages.
+    const pagesPerQuery = Number.isFinite(maxPages) && maxPages > 0
+      ? Math.max(1, Math.floor(maxPages))
+      : 5;
+
     for (const q of queries) {
-      for (let page = 1; page <= maxPages; page++) {
-        const res = await discoverTurkishSeries({ page, ...q.params });
+      const cursorKey = `tmdb_catalog_cursor_${q.label}`;
+      const savedCursor = await prisma.siteSetting.findUnique({
+        where: { key: cursorKey },
+        select: { value: true },
+      });
+      let page = Math.max(1, Math.floor(Number(savedCursor?.value) || 1));
+
+      for (let pageCount = 0; pageCount < pagesPerQuery; pageCount++) {
+        let res = await discoverTurkishSeries({ page, ...q.params });
+        // TMDB currently supports at most 500 discover pages. If the result
+        // set shrinks below our saved cursor, safely restart this query at 1.
+        const totalPages = Math.max(1, Math.min(500, res.total_pages || 1));
+        if (page > totalPages) {
+          page = 1;
+          res = await discoverTurkishSeries({ page, ...q.params });
+        }
+
         for (const item of res.results || []) {
           if (!isTurkishSeries(item)) continue;
           if (seen.has(item.id)) continue;
@@ -186,7 +208,15 @@ export async function syncTurkishSeriesCatalog(maxPages = 5): Promise<SyncSummar
             console.error("sync series item error", item.id, err);
           }
         }
-        if (page >= (res.total_pages || 1)) break;
+
+        // Advance only after this page has been fetched and processed.
+        const nextPage = page >= totalPages ? 1 : page + 1;
+        await prisma.siteSetting.upsert({
+          where: { key: cursorKey },
+          create: { key: cursorKey, value: String(nextPage) },
+          update: { value: String(nextPage) },
+        });
+        page = nextPage;
       }
     }
 
@@ -314,13 +344,14 @@ export async function syncRecentEpisodes(): Promise<SyncSummary> {
 
 // Backfill every incomplete season across the full visible catalog.
 // Safe to rerun: unique episode keys plus skipDuplicates preserve existing rows.
-export async function syncMissingEpisodes(maxSeasons = Number.POSITIVE_INFINITY): Promise<SyncSummary> {
+// Backfill missing episodes in rotating batches across the full visible catalog.
+// The persistent cursor prevents every daily run from rescanning the same seasons.
+export async function syncMissingEpisodes(maxSeasons = 40): Promise<SyncSummary> {
   const log = await logSyncStart("EPISODES");
   const summary: SyncSummary = { scanned: 0, created: 0, updated: 0, skipped: 0, errors: 0 };
+  const cursorKey = "tmdb_episode_backfill_cursor_v1";
 
   try {
-    // Check every visible season against TMDB's actual episode-number list.
-    // Counts alone cannot reliably identify gaps or special numbering.
     const allSeasons = await prisma.season.findMany({
       where: {
         episodeCount: { gt: 0 },
@@ -332,64 +363,92 @@ export async function syncMissingEpisodes(maxSeasons = Number.POSITIVE_INFINITY)
         series: { select: { id: true, tmdbId: true } },
         episodes: { select: { episodeNumber: true } },
       },
-      orderBy: [{ series: { popularity: "desc" } }, { seasonNumber: "desc" }],
+      // Stable ordering keeps the saved offset useful between daily runs.
+      orderBy: [{ seriesId: "asc" }, { seasonNumber: "asc" }],
     });
-    const seasons = Number.isFinite(maxSeasons) && maxSeasons > 0
-      ? allSeasons.slice(0, Math.floor(maxSeasons))
-      : allSeasons;
 
-    console.log(`episodes backfill: checking ${seasons.length} seasons against TMDB`);
+    const savedCursor = await prisma.siteSetting.findUnique({
+      where: { key: cursorKey },
+      select: { value: true },
+    });
+    let cursor = Math.max(0, Math.floor(Number(savedCursor?.value) || 0));
+    if (cursor >= allSeasons.length) cursor = 0;
 
-    for (const season of seasons) {
+    const batchSize = Number.isFinite(maxSeasons) && maxSeasons > 0
+      ? Math.max(1, Math.floor(maxSeasons))
+      : maxSeasons === Number.POSITIVE_INFINITY
+        ? allSeasons.length
+        : 40;
+    const seasons = allSeasons.slice(cursor, cursor + batchSize);
+    // Keep the displayed cursor aligned with the last successfully saved position.
+    let nextCursor = cursor;
+
+    console.log(
+      `episodes backfill: checking seasons ${cursor + 1}-${cursor + seasons.length} of ${allSeasons.length}`
+    );
+
+    for (let index = 0; index < seasons.length; index++) {
+      const season = seasons[index];
       summary.scanned++;
       try {
         const details = await getSeasonDetailsMultiLang(season.series.tmdbId, season.seasonNumber);
         const baseEpisodes = details.base?.episodes;
+
         if (!baseEpisodes?.length) {
           summary.skipped++;
-          continue;
+        } else {
+          const storedNumbers = new Set(season.episodes.map((episode) => episode.episodeNumber));
+          const missingEpisodes = baseEpisodes.filter((episode) => !storedNumbers.has(episode.episode_number));
+
+          if (missingEpisodes.length === 0) {
+            summary.skipped++;
+          } else {
+            const rows = missingEpisodes.map((ep) => {
+              const arEp = details.ar?.episodes?.find((e) => e.episode_number === ep.episode_number);
+              const enEp = details.en?.episodes?.find((e) => e.episode_number === ep.episode_number);
+              const trEp = details.tr?.episodes?.find((e) => e.episode_number === ep.episode_number);
+              return {
+                tmdbId: ep.id,
+                seasonId: season.id,
+                seriesId: season.series.id,
+                seasonNumber: ep.season_number,
+                episodeNumber: ep.episode_number,
+                nameAr: arEp?.name || null,
+                nameEn: enEp?.name || ep.name || null,
+                nameTr: trEp?.name || null,
+                overviewAr: arEp?.overview || null,
+                overviewEn: enEp?.overview || ep.overview || null,
+                overviewTr: trEp?.overview || null,
+                stillPath: ep.still_path ?? null,
+                airDate: toDate(ep.air_date),
+                runtime: ep.runtime ?? null,
+                voteAverage: ep.vote_average || 0,
+                voteCount: ep.vote_count || 0,
+              };
+            });
+
+            const result = await prisma.episode.createMany({ data: rows, skipDuplicates: true });
+            summary.created += result.count;
+            summary.skipped += rows.length - result.count;
+          }
         }
 
-        const storedNumbers = new Set(season.episodes.map((episode) => episode.episodeNumber));
-        const missingEpisodes = baseEpisodes.filter((episode) => !storedNumbers.has(episode.episode_number));
-        if (missingEpisodes.length === 0) {
-          summary.skipped++;
-          continue;
-        }
-
-        const rows = missingEpisodes.map((ep) => {
-          const arEp = details.ar?.episodes?.find((e) => e.episode_number === ep.episode_number);
-          const enEp = details.en?.episodes?.find((e) => e.episode_number === ep.episode_number);
-          const trEp = details.tr?.episodes?.find((e) => e.episode_number === ep.episode_number);
-          return {
-            tmdbId: ep.id,
-            seasonId: season.id,
-            seriesId: season.series.id,
-            seasonNumber: ep.season_number,
-            episodeNumber: ep.episode_number,
-            nameAr: arEp?.name || null,
-            nameEn: enEp?.name || ep.name || null,
-            nameTr: trEp?.name || null,
-            overviewAr: arEp?.overview || null,
-            overviewEn: enEp?.overview || ep.overview || null,
-            overviewTr: trEp?.overview || null,
-            stillPath: ep.still_path ?? null,
-            airDate: toDate(ep.air_date),
-            runtime: ep.runtime ?? null,
-            voteAverage: ep.vote_average || 0,
-            voteCount: ep.vote_count || 0,
-          };
+        // Persist progress only after a season was processed successfully.
+        const persistedNextCursor = cursor + index + 1 >= allSeasons.length ? 0 : cursor + index + 1;
+        await prisma.siteSetting.upsert({
+          where: { key: cursorKey },
+          create: { key: cursorKey, value: String(persistedNextCursor) },
+          update: { value: String(persistedNextCursor) },
         });
-
-        const res = await prisma.episode.createMany({ data: rows, skipDuplicates: true });
-        summary.created += res.count;
-        summary.skipped += rows.length - res.count;
+        nextCursor = persistedNextCursor;
       } catch (err) {
         summary.errors++;
         console.error("sync missing episodes error", season.series.tmdbId, season.seasonNumber, err);
+        // Keep the cursor on this season so the next scheduled run retries it.
+        break;
       }
 
-      if (summary.scanned % 25 === 0) {
+      if (summary.scanned % 10 === 0) {
         console.log(
           `episodes backfill progress: ${summary.scanned}/${seasons.length} seasons, created=${summary.created}, errors=${summary.errors}`
         );
@@ -399,8 +458,14 @@ export async function syncMissingEpisodes(maxSeasons = Number.POSITIVE_INFINITY)
     await logSyncEnd(
       log.id,
       summary.errors > 0 ? "FAILED" : "SUCCESS",
-      `تم فحص ${summary.scanned} موسم وإضافة ${summary.created} حلقة ناقصة، مع ${summary.errors} أخطاء`,
-      summary
+      `تم فحص ${summary.scanned} موسم في هذه الدفعة وإضافة ${summary.created} حلقة ناقصة من أصل ${allSeasons.length} موسم، مع ${summary.errors} أخطاء`,
+      {
+        ...summary,
+        cursor,
+        nextCursor,
+        totalSeasons: allSeasons.length,
+        batchSize,
+      }
     );
     return summary;
   } catch (err) {
