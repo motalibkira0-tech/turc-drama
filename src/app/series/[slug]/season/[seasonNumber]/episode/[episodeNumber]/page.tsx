@@ -108,8 +108,6 @@ export default async function EpisodePage({ params }: Props) {
             )}
           </div>
 
-          </div>
-
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
             {prev ? (
               <Link href={`/series/${series.slug}/season/${prev.seasonNumber}/episode/${prev.episodeNumber}`} className="btn-outline !py-2">
