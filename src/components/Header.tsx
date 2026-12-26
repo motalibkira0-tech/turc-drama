@@ -32,8 +32,8 @@ export function Header() {
             <Tv className="h-5 w-5 text-white" />
           </div>
           <div className="leading-tight">
-            <div className="text-lg font-extrabold text-white group-hover:text-brand-gold transition-colors">دراما تركية</div>
-            <div className="text-[11px] text-brand-gold/90 tracking-wide">Turc Drama</div>
+            <div className="text-lg font-extrabold text-white group-hover:text-brand-gold transition-colors">DramaCom</div>
+            <div className="text-[11px] text-brand-gold/90 tracking-wide">عالم الدراما بين يديك</div>
           </div>
         </Link>
 
