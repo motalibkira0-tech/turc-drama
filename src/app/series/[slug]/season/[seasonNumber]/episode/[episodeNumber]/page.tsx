@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, Clock, ChevronRight, ChevronLeft, PlayCircle, ExternalLink, Search } from "lucide-react";
+import { Calendar, Clock, ChevronRight, ChevronLeft, PlayCircle, Search } from "lucide-react";
 import { getEpisode } from "@/lib/data";
 import { TMDB_IMAGE, SITE_NAME } from "@/lib/constants";
 import { getArabicSeriesTitle, formatDateAr } from "@/lib/utils";
@@ -138,12 +138,6 @@ export default async function EpisodePage({ params }: Props) {
                     <Search className="h-4 w-4" />
                     البحث عن مصادر رسمية أخرى
                   </a>
-                  {isYouTubeVideo && episode.videoUrl ? (
-                    <a href={episode.videoUrl} target="_blank" rel="noopener noreferrer" className="btn-outline !py-2 text-xs">
-                      <ExternalLink className="h-4 w-4" />
-                      فتح على YouTube
-                    </a>
-                  ) : null}
                 </div>
                 <p className="mt-3 text-xs text-zinc-500">
                   {isYouTubeVideo
@@ -178,11 +172,18 @@ export default async function EpisodePage({ params }: Props) {
 
             {episode.trailerKey && (
               <div className="mt-5">
-                <a href={`https://www.youtube.com/watch?v=${episode.trailerKey}`} target="_blank" rel="noopener noreferrer" className="btn-outline !py-2 text-xs">
-                  <PlayCircle className="h-4 w-4" />
-                  مشاهدة إعلان الحلقة
-                  <ExternalLink className="h-4 w-4" />
-                </a>
+                <h2 className="mb-3 text-sm font-bold text-white">إعلان الحلقة</h2>
+                <div className="aspect-video max-w-2xl overflow-hidden rounded-xl border border-white/10 bg-black">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(episode.trailerKey)}`}
+                    title={`إعلان ${seriesTitle} - الحلقة ${episodeNumber}`}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                </div>
               </div>
             )}
 
