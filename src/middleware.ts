@@ -5,7 +5,8 @@ import { jwtVerify } from "jose";
 const COOKIE_NAME = "td_admin_session";
 
 function getSecret() {
-  const secret = process.env.AUTH_SECRET || "dev-secret-change-me-min-32-chars-xxxx";
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 16) return null;
   return new TextEncoder().encode(secret);
 }
 
@@ -14,14 +15,16 @@ export async function middleware(request: NextRequest) {
 
   // Protect admin pages (except login)
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    const token = request.cookies.get(COOKIE_NAME)?.value;
+    const secret = getSecret();
+  if (!secret) return NextResponse.json({ error: "Admin authentication is not configured." }, { status: 503 });
+  const token = request.cookies.get(COOKIE_NAME)?.value;
     if (!token) {
       const url = new URL("/admin/login", request.url);
       url.searchParams.set("next", pathname);
       return NextResponse.redirect(url);
     }
     try {
-      await jwtVerify(token, getSecret());
+      await jwtVerify(token, secret);
       return NextResponse.next();
     } catch {
       const url = new URL("/admin/login", request.url);
