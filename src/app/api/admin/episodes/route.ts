@@ -12,7 +12,7 @@ const createSchema = z.object({
     episodeNumber: z.number().int().positive().max(10000),
     nameAr: z.string().trim().max(300).optional().nullable(),
     nameEn: z.string().trim().max(300).optional().nullable(),
-    airDate: z.string().optional().nullable(),
+    airDate: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "تاريخ الحلقة غير صالح").optional().nullable(),
     runtime: z.number().int().positive().max(1000).optional().nullable(),
   })).min(1).max(200),
 });
