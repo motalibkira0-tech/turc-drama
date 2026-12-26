@@ -12,12 +12,12 @@ export function Footer() {
                 <Tv className="h-5 w-5 text-white" />
               </div>
               <div>
-                <div className="text-xl font-extrabold text-white">دراما تركية</div>
-                <div className="text-sm text-brand-gold">Turc Drama</div>
+                <div className="text-xl font-extrabold text-white">DramaCom</div>
+                <div className="text-sm text-brand-gold">عالم الدراما بين يديك</div>
               </div>
             </div>
             <p className="mt-4 max-w-xl text-sm leading-7 text-zinc-400">
-              منصتك العربية لمتابعة المسلسلات التركية: المسلسلات الجديدة، مواعيد العرض، الحلقات، الممثلون، والتقييمات من مصدر واحد.
+              منصتك العربية لاكتشاف الدراما والمسلسلات من مختلف أنحاء العالم، ومتابعة المواسم والحلقات والممثلين والملخصات من مكان واحد.
             </p>
             <div className="mt-4 flex items-center gap-3 text-zinc-400">
               <a href="https://www.facebook.com/" aria-label="Facebook" className="rounded-lg border border-white/10 p-2 hover:text-white hover:border-brand-gold/40 transition"><Facebook className="h-4 w-4" /></a>
@@ -54,7 +54,7 @@ export function Footer() {
               بيانات المسلسلات والصور مقدمة من <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" className="text-zinc-300 hover:text-brand-gold underline">TMDB</a>.
             </p>
             <p className="mt-2">
-              © {new Date().getFullYear()} دراما تركية | Turc Drama. جميع الحقوق محفوظة. لا يستضيف الموقع حلقات محمية بحقوق النشر.
+              © {new Date().getFullYear()} DramaCom. جميع الحقوق محفوظة. لا يستضيف الموقع حلقات محمية بحقوق النشر.
             </p>
           </div>
           <div className="flex items-center gap-3">
