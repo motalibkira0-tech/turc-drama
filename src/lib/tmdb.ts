@@ -111,7 +111,11 @@ export async function getSeasonDetailsMultiLang(tmdbId: number, seasonNumber: nu
     getSeasonDetails(tmdbId, seasonNumber, "en-US").catch(() => null),
     getSeasonDetails(tmdbId, seasonNumber, "tr-TR").catch(() => null),
   ]);
-  return { ar, en, tr, base: ar || tr || en };
+  const base = ar || tr || en;
+  if (!base) {
+    throw new Error(`Failed to fetch TMDB season details for series ${tmdbId}, season ${seasonNumber} in all supported languages`);
+  }
+  return { ar, en, tr, base };
 }
 
 export async function searchTurkishSeries(query: string, page = 1) {
