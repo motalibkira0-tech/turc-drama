@@ -18,7 +18,7 @@ export default async function HomePage() {
       <HeroSlider items={data.featured} />
 
       {data.latestEpisodes.length > 0 && (
-        <section className="py-10 md:py-14 bg-white/[0.02] border-y border-white/5">
+        <section id="latest-episodes" className="scroll-mt-20 py-10 md:py-14 bg-white/[0.02] border-y border-white/5">
           <div className="container-shell">
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
