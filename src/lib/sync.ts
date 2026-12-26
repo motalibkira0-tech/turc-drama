@@ -332,13 +332,21 @@ export async function syncMissingEpisodes(maxSeasons = Number.POSITIVE_INFINITY)
         seasonNumber: true,
         episodeCount: true,
         _count: { select: { episodes: true } },
+        episodes: { select: { episodeNumber: true } },
         series: { select: { id: true, tmdbId: true } },
       },
       orderBy: [{ series: { popularity: "desc" } }, { seasonNumber: "desc" }],
     });
-    const incompleteSeasons = allSeasons.filter(
-      (season) => season._count.episodes < season.episodeCount
-    );
+    const incompleteSeasons = allSeasons.filter((season) => {
+      if (season._count.episodes < season.episodeCount) return true;
+
+      // Also detect gaps when the total row count happens to match TMDB.
+      const storedNumbers = new Set(season.episodes.map((episode) => episode.episodeNumber));
+      for (let episodeNumber = 1; episodeNumber <= season.episodeCount; episodeNumber++) {
+        if (!storedNumbers.has(episodeNumber)) return true;
+      }
+      return false;
+    });
     const seasons = Number.isFinite(maxSeasons) && maxSeasons > 0
       ? incompleteSeasons.slice(0, Math.floor(maxSeasons))
       : incompleteSeasons;
@@ -398,8 +406,8 @@ export async function syncMissingEpisodes(maxSeasons = Number.POSITIVE_INFINITY)
 
     await logSyncEnd(
       log.id,
-      "SUCCESS",
-      `تم استكمال الحلقات: ${summary.created} حلقة جديدة في ${summary.scanned} موسم`,
+      summary.errors > 0 ? "FAILED" : "SUCCESS",
+      `تم استكمال الحلقات: ${summary.created} حلقة جديدة في ${summary.scanned} موسم، مع ${summary.errors} أخطاء`,
       summary
     );
     return summary;
