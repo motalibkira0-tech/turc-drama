@@ -42,7 +42,6 @@ export function HeroSlider({ items }: { items: HeroSeries[] }) {
           <p className="mt-4 text-zinc-300 max-w-2xl">اكتشف أحدث المسلسلات التركية، مواعيد العرض، الحلقات، والممثلين في مكان واحد.</p>
           <div className="mt-6 flex gap-3">
             <Link href="/search" className="btn-primary">تصفح المسلسلات</Link>
-            <Link href="/admin/sync" className="btn-outline">تشغيل المزامنة</Link>
           </div>
         </div>
       </section>
