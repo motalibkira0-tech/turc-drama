@@ -14,14 +14,14 @@ type Props = {
 function isHlsSource(src: string, format?: string | null) {
   if (format === "hls") return true;
   if (format === "mp4" || format === "youtube") return false;
-  return /\\.m3u8(\\?|#|$)/i.test(src);
+  return /\.m3u8(\?|#|$)/i.test(src);
 }
 
 function isUqloadEmbed(src: string) {
   try {
     const url = new URL(src);
-    const isUqloadHost = /(^|\\.)uqload\\.(vc|com|to|net)$/i.test(url.hostname);
-    return url.protocol === "https:" && isUqloadHost && /^\\/embed-[^/]+\\.html$/i.test(url.pathname);
+    const isUqloadHost = /(^|\.)uqload\.(vc|com|to|net)$/i.test(url.hostname);
+    return url.protocol === "https:" && isUqloadHost && /^\/embed-[^/]+\.html$/i.test(url.pathname);
   } catch {
     return false;
   }
@@ -31,7 +31,7 @@ export function EpisodePlayer({ src, format, poster, title }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const isYouTube = format === "youtube" || /(?:youtube\\.com|youtu\\.be)/i.test(src);
+  const isYouTube = format === "youtube" || /(?:youtube\.com|youtu\.be)/i.test(src);
   const youtubeId = isYouTube ? extractYouTubeVideoId(src) : null;
   const isUqload = isUqloadEmbed(src);
 
