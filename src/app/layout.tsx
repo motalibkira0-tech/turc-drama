@@ -15,18 +15,18 @@ const cairo = Cairo({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} | ${SITE_NAME_EN} - دليلك للمسلسلات التركية`,
+    default: `${SITE_NAME} | عالم الدراما والمسلسلات`,
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   keywords: [
+    "مسلسلات",
+    "دراما عالمية",
     "مسلسلات تركية",
-    "دراما تركية",
-    "مسلسلات تركية جديدة",
-    "مواعيد عرض المسلسلات التركية",
-    "أخبار الدراما التركية",
-    "Turkish Drama",
-    "Turc Drama",
+    "مسلسلات كورية",
+    "حلقات ومواسم",
+    "ملخصات المسلسلات",
+    "DramaCom",
   ],
   alternates: {
     canonical: "/",
