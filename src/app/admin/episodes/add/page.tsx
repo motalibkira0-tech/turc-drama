@@ -89,6 +89,7 @@ export default function AddEpisodesPage() {
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void loadSeries(searchTerm); } }}
               placeholder="اكتب اسم المسلسل بالعربية أو التركية..."
             />
             <button className="btn-primary shrink-0" type="button" disabled={searching} onClick={() => void loadSeries(searchTerm)}>
