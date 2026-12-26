@@ -20,8 +20,8 @@ export function AdsterraNativeBanner() {
       container.dataset.loaded = "error";
     };
 
-    // Keep the loader next to its target element, matching the supplied Adsterra snippet.
-    container.insertAdjacentElement("afterend", script);
+    // Match Adsterra's supplied snippet: the loader must precede its container.
+    container.insertAdjacentElement("beforebegin", script);
 
     return () => {
       script.remove();
