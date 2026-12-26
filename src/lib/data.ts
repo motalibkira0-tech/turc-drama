@@ -59,7 +59,7 @@ export async function getHomeData() {
     }),
     prisma.episode.findMany({
       where: { airDate: { lte: now } },
-      orderBy: [{ airDate: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { airDate: "desc" }],
       take: 12,
       include: { season: { include: { series: { select: { slug: true, nameAr: true, nameTr: true, originalName: true, posterPath: true, isHidden: true } } } } },
     }),
