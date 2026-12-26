@@ -10,6 +10,7 @@ import { RatingBadge } from "@/components/RatingBadge";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { ShareButtons } from "@/components/ShareButtons";
 import { SeriesSection } from "@/components/SeriesSection";
+import { AdsterraNativeBanner } from "@/components/AdsterraNativeBanner";
 
 export const revalidate = 1800;
 
@@ -156,6 +157,8 @@ export default async function SeriesPage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      <AdsterraNativeBanner />
 
       {/* Seasons & Episodes directly below the series overview */}
       {series.seasons.length > 0 && (
