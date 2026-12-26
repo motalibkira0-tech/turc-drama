@@ -380,6 +380,8 @@ export async function syncMissingEpisodes(maxSeasons = 40): Promise<SyncSummary>
         ? allSeasons.length
         : 40;
     const seasons = allSeasons.slice(cursor, cursor + batchSize);
+    // Keep the displayed cursor aligned with the last successfully saved position.
+    let nextCursor = cursor;
 
     console.log(
       `episodes backfill: checking seasons ${cursor + 1}-${cursor + seasons.length} of ${allSeasons.length}`
@@ -432,12 +434,13 @@ export async function syncMissingEpisodes(maxSeasons = 40): Promise<SyncSummary>
         }
 
         // Persist progress only after a season was processed successfully.
-        const nextCursor = cursor + index + 1 >= allSeasons.length ? 0 : cursor + index + 1;
+        const persistedNextCursor = cursor + index + 1 >= allSeasons.length ? 0 : cursor + index + 1;
         await prisma.siteSetting.upsert({
           where: { key: cursorKey },
-          create: { key: cursorKey, value: String(nextCursor) },
-          update: { value: String(nextCursor) },
+          create: { key: cursorKey, value: String(persistedNextCursor) },
+          update: { value: String(persistedNextCursor) },
         });
+        nextCursor = persistedNextCursor;
       } catch (err) {
         summary.errors++;
         console.error("sync missing episodes error", season.series.tmdbId, season.seasonNumber, err);
@@ -459,7 +462,7 @@ export async function syncMissingEpisodes(maxSeasons = 40): Promise<SyncSummary>
       {
         ...summary,
         cursor,
-        nextCursor: allSeasons.length > 0 ? (cursor + summary.scanned) % allSeasons.length : 0,
+        nextCursor,
         totalSeasons: allSeasons.length,
         batchSize,
       }
