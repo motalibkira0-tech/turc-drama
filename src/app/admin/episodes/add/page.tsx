@@ -143,18 +143,18 @@ export default function AddEpisodesPage() {
         <p className="text-sm leading-7 text-zinc-300">ابحث عن المسلسل باسمه العربي أو التركي أو اسمه الأصلي. ستظهر المواسم والحلقات الموجودة قبل الإضافة، وسيتم إرسال الحلقات الناقصة فقط دون حذف أو استبدال أي بيانات موجودة.</p>
         <div>
           <label className="label" htmlFor="series-search">البحث عن المسلسل</label>
-          <div className="flex gap-2">
+          <div className="space-y-2">
             <input
               id="series-search"
-              className="input min-w-0 flex-1"
+              className="input w-full"
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void loadSeries(searchTerm); } }}
               placeholder="اكتب اسم المسلسل بالعربية أو التركية..."
             />
-            <button className="btn-primary shrink-0" type="button" disabled={searching} onClick={() => void loadSeries(searchTerm)}>
-              {searching ? "جارٍ البحث..." : "بحث"}
+            <button className="btn-primary w-full min-h-12 text-base" type="button" disabled={searching} onClick={() => void loadSeries(searchTerm)}>
+              {searching ? "جارٍ البحث..." : "ابحث عن المسلسل"}
             </button>
           </div>
           <p className="mt-2 text-xs text-zinc-400">{appliedSearch ? `نتائج البحث عن «${appliedSearch}»: ${series.length}` : `المسلسلات المعروضة: ${series.length} (يمكنك البحث في كامل القائمة)`}</p>
