@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 
 const nav = [
   { href: "/", label: "الرئيسية" },
-  { href: "/#latest", label: "أحدث المسلسلات" },
+  { href: "/#latest-episodes", label: "آخر الحلقات" },
+  { href: "/search", label: "جميع المسلسلات" },
   { href: "/schedule", label: "جدول العرض" },
   { href: "/articles", label: "أخبار وتحليلات" },
-  { href: "/favorites", label: "المفضلة" },
 ];
 
 export function Header() {
@@ -38,7 +38,7 @@ export function Header() {
               href={item.href}
               className={cn(
                 "rounded-lg px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-white/5 hover:text-white",
-                pathname === item.href && "bg-white/5 text-brand-gold"
+                ((item.href === "/" && pathname === "/") || (item.href === "/search" && pathname.startsWith("/search")) || (item.href === "/schedule" && pathname.startsWith("/schedule")) || (item.href === "/articles" && pathname.startsWith("/articles"))) && "bg-white/5 text-brand-gold"
               )}
             >
               {item.label}
@@ -70,7 +70,7 @@ export function Header() {
                 onClick={() => setOpen(false)}
                 className={cn(
                   "rounded-lg px-3 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/5",
-                  pathname === item.href && "bg-white/5 text-brand-gold"
+                  ((item.href === "/" && pathname === "/") || (item.href === "/search" && pathname.startsWith("/search")) || (item.href === "/schedule" && pathname.startsWith("/schedule")) || (item.href === "/articles" && pathname.startsWith("/articles"))) && "bg-white/5 text-brand-gold"
                 )}
               >
                 {item.label}
